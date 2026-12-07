@@ -4,7 +4,6 @@ import {
   Plus,
   ExternalLink,
   Flame,
-  LayoutDashboard,
   RefreshCw,
   CheckCircle2,
   AlertCircle,
@@ -388,9 +387,7 @@ export const PopupApp: React.FC = () => {
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#34302b] border border-[#514b44] flex items-center justify-center text-copper-400 shadow-inner">
-            <LayoutDashboard className="w-3.5 h-3.5 text-copper-300" />
-          </div>
+          <img src="/icons/icon128.png" alt="" className="w-7 h-7 rounded-md" />
           <div>
             <div className="text-xs font-bold text-white tracking-tight leading-none">KodeHub</div>
             <div className="text-[10px] text-stone-400 font-medium">KodeKloud Engineer</div>

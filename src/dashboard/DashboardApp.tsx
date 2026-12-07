@@ -241,9 +241,7 @@ export const DashboardApp: React.FC = () => {
           {/* Logo & Brand */}
           <div className="p-5 border-b border-[#403b35] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-copper-600/20 border border-copper-500/40 flex items-center justify-center text-copper-400">
-                <Code2 className="w-5 h-5 text-copper-300" />
-              </div>
+              <img src="/icons/icon128.png" alt="" className="w-9 h-9 rounded-md" />
               <div>
                 <h1 className="text-base font-bold text-white tracking-tight">KodeHub</h1>
                 <p className="text-[11px] text-stone-400">KodeKloud Engineer</p>

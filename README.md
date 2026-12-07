@@ -1,4 +1,4 @@
-# 🚀 KodeHub
+# KodeHub
 
 > **Track Your Learning. Measure Your Progress. Sync Directly to GitHub.**
 
