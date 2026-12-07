@@ -7,4 +7,4 @@ root = Path(__file__).resolve().parents[1]
 with Image.open(root / "assets/kodehub-logo.png") as logo:
     for size in (16, 32, 48, 128):
         icon = logo.resize((size, size), Image.Resampling.LANCZOS)
-        icon.save(root / f"public/icons/icon{size}.png")
+        icon.save(root / f"public/icons/kodehub-copper-{size}.png")

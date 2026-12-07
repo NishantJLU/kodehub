@@ -326,6 +326,9 @@ export const PopupApp: React.FC = () => {
   useEffect(() => {
     loadData();
     checkActiveTab();
+    if (typeof chrome !== 'undefined' && chrome.runtime?.id) {
+      void chrome.runtime.sendMessage({ type: 'REFRESH_BADGE' });
+    }
 
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       const listener = (changes: any, area: string) => {
@@ -387,7 +390,7 @@ export const PopupApp: React.FC = () => {
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <img src="/icons/icon128.png" alt="" className="w-7 h-7 rounded-md" />
+          <img src="/icons/kodehub-copper-128.png" alt="" className="w-7 h-7 rounded-md" />
           <div>
             <div className="text-xs font-bold text-white tracking-tight leading-none">KodeHub</div>
             <div className="text-[10px] text-stone-400 font-medium">KodeKloud Engineer</div>

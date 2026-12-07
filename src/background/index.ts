@@ -3,7 +3,7 @@ import { TrackProgress, SyncResult, GitHubConfig } from '../types';
 import { StorageService } from '../services/storage.service';
 import { processSyncSnapshots } from '../services/sync.service';
 import { GitHubService } from '../services/github.service';
-import { toLocalDateString } from '../utils/dateUtils';
+import { calculateDailyStats } from '../utils/analyticsCalculator';
 
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onInstalled) {
   chrome.runtime.onInstalled.addListener(async (details) => {
@@ -45,35 +45,42 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onInstalle
 export async function updateBadge() {
   if (typeof chrome === 'undefined' || !chrome.action) return;
   try {
-    const todayStr = toLocalDateString(new Date());
-    const settings = await StorageService.getSettings();
-
-    if (settings && settings.showBadge === false) {
-      chrome.action.setBadgeText({ text: '' });
-      return;
-    }
-
-    const activities = await StorageService.getActivities();
-    const goals = await StorageService.getGoals();
-
-    const todayCount = activities
-      .filter((a) => a.completedAt && toLocalDateString(a.completedAt) === todayStr)
-      .reduce((sum, a) => sum + (Number(a.quantity) || 1), 0);
-
-    if (todayCount > 0) {
-      chrome.action.setBadgeText({ text: String(todayCount) });
-      const target = goals?.dailyQuestions || 15;
-      if (todayCount >= target) {
-        chrome.action.setBadgeBackgroundColor({ color: '#10b981' }); // Emerald
-      } else {
-        chrome.action.setBadgeBackgroundColor({ color: '#6366f1' }); // Indigo
-      }
+    const [settings, activities, goals] = await Promise.all([
+      StorageService.getSettings(), StorageService.getActivities(), StorageService.getGoals(),
+    ]);
+    const stats = calculateDailyStats(activities, goals);
+    const count = stats.tasksCompleted || stats.questionsSolved;
+    if (count > 0 && settings.showBadge) {
+      await chrome.action.setBadgeBackgroundColor({
+        color: count >= stats.dailyGoal ? '#286347' : '#87492a',
+      });
+      await chrome.action.setBadgeText({ text: String(count) });
     } else {
-      chrome.action.setBadgeText({ text: '' });
+      await chrome.action.setBadgeText({ text: '' });
     }
   } catch (err) {
     console.warn('[KodeHub] Badge update skipped:', err);
   }
+}
+
+const rolloverAlarm = 'kodehub-local-midnight';
+
+function refreshDailyBadge() {
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  chrome.alarms.create(rolloverAlarm, { when: midnight.getTime() });
+  void updateBadge();
+}
+
+if (typeof chrome !== 'undefined' && chrome.alarms && chrome.action) {
+  chrome.alarms.onAlarm.addListener(({ name }) => {
+    if (name === rolloverAlarm) refreshDailyBadge();
+  });
+  chrome.runtime.onStartup.addListener(refreshDailyBadge);
+  // Restore the manifest artwork when an older installation has cached its action icon.
+  const icons = chrome.runtime.getManifest().action?.default_icon;
+  if (icons) void chrome.action.setIcon({ path: icons });
+  refreshDailyBadge();
 }
 
 // Mutex lock to prevent overlapping sync operations with automatic expiration
@@ -305,9 +312,8 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
   }
   
   if (message.type === 'REFRESH_BADGE') {
-    updateBadge();
-    sendResponse({ status: 'ok' });
-    return false;
+    updateBadge().then(() => sendResponse({ status: 'ok' }));
+    return true;
   }
   
   if (message.type === 'EXECUTE_SYNC') {
