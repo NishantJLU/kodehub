@@ -80,10 +80,10 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
   };
 
   return (
-    <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
+    <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg bg-copper-500/20 text-copper-400 flex items-center justify-center">
             <Clock className="w-4 h-4" />
           </div>
           <div>
@@ -100,11 +100,11 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
       </div>
 
       {/* Timer Display */}
-      <div className="flex flex-col items-center justify-center py-4 bg-[#0f172a] rounded-xl border border-slate-800/80 mb-4">
+      <div className="flex flex-col items-center justify-center py-4 bg-[#191817] rounded-xl border border-stone-800/80 mb-4">
         <span className="text-4xl font-mono font-bold text-white tracking-wider">
           {formatTimerDisplay(seconds)}
         </span>
-        <span className="text-xs text-slate-400 mt-1">
+        <span className="text-xs text-stone-400 mt-1">
           {Math.floor(seconds / 60)} minutes elapsed
         </span>
       </div>
@@ -112,12 +112,12 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
       {/* Course & Topic inputs */}
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Course</label>
+          <label className="block text-xs text-stone-400 mb-1">Course</label>
           <select
             value={selectedCourseId}
             onChange={(e) => setSelectedCourseId(e.target.value)}
             disabled={isActive}
-            className="w-full bg-[#0f172a] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none disabled:opacity-60"
+            className="w-full bg-[#191817] border border-stone-800 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none disabled:opacity-60"
           >
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
@@ -127,26 +127,26 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
           </select>
         </div>
         <div>
-          <label className="block text-xs text-slate-400 mb-1">Session Focus (Optional)</label>
+          <label className="block text-xs text-stone-400 mb-1">Session Focus (Optional)</label>
           <input
             type="text"
             placeholder="e.g. Ingress & Services Lab"
             value={sessionTopic}
             onChange={(e) => setSessionTopic(e.target.value)}
-            className="w-full bg-[#0f172a] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-slate-600 focus:outline-none"
+            className="w-full bg-[#191817] border border-stone-800 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-stone-600 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Controls */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-800/80">
         <div className="flex items-center gap-2">
           <button
             onClick={toggleTimer}
             className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
               isActive
                 ? 'bg-amber-600 hover:bg-amber-500 text-white'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30'
+                : 'bg-copper-600 hover:bg-copper-500 text-white shadow-lg shadow-copper-600/30'
             }`}
           >
             {isActive ? (
@@ -165,7 +165,7 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
           <button
             onClick={resetTimer}
             disabled={seconds === 0}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition disabled:opacity-40"
+            className="p-2 text-stone-400 hover:text-white rounded-xl hover:bg-stone-800 transition disabled:opacity-40"
             title="Reset timer"
           >
             <RotateCcw className="w-4 h-4" />
@@ -179,8 +179,8 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
             isSaved
               ? 'bg-emerald-600 text-white'
               : seconds >= 30
-              ? 'bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30'
-              : 'bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed'
+              ? 'bg-stone-800 hover:bg-stone-700 text-copper-300 border border-copper-500/30'
+              : 'bg-stone-900 text-stone-600 border border-stone-800 cursor-not-allowed'
           }`}
         >
           {isSaved ? (
@@ -190,7 +190,7 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
             </>
           ) : (
             <>
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <Sparkles className="w-3.5 h-3.5 text-copper-400" />
               <span>Save session</span>
             </>
           )}

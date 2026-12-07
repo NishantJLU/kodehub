@@ -234,19 +234,19 @@ export const DashboardApp: React.FC = () => {
   });
 
   return (
-    <div className="dashboard flex h-screen bg-[#0d131f] text-slate-100 font-sans overflow-hidden">
+    <div className="dashboard flex h-screen bg-[#191817] text-stone-100 font-sans overflow-hidden">
       {/* 1. Left Navigation Sidebar */}
-      <aside className="w-64 bg-[#111827] border-r border-[#1f293d] flex flex-col justify-between shrink-0">
+      <aside className="w-64 bg-[#211f1d] border-r border-[#403b35] flex flex-col justify-between shrink-0">
         <div>
           {/* Logo & Brand */}
-          <div className="p-5 border-b border-[#1f293d] flex items-center justify-between">
+          <div className="p-5 border-b border-[#403b35] flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
-                <Code2 className="w-5 h-5 text-indigo-300" />
+              <div className="w-9 h-9 rounded-xl bg-copper-600/20 border border-copper-500/40 flex items-center justify-center text-copper-400">
+                <Code2 className="w-5 h-5 text-copper-300" />
               </div>
               <div>
                 <h1 className="text-base font-bold text-white tracking-tight">KodeHub</h1>
-                <p className="text-[11px] text-slate-400">KodeKloud Engineer</p>
+                <p className="text-[11px] text-stone-400">KodeKloud Engineer</p>
               </div>
             </div>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Extension Active" />
@@ -258,8 +258,8 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('overview')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'overview'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
@@ -270,13 +270,13 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('log')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'log'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <History className="w-4 h-4" />
               <span>Activity Log</span>
-              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-md bg-[#1f2b42] text-slate-300 font-mono">
+              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-md bg-[#34302b] text-stone-300 font-mono">
                 {activities.length}
               </span>
             </button>
@@ -285,8 +285,8 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('analytics')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'analytics'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <BarChart3 className="w-4 h-4" />
@@ -297,13 +297,13 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('courses')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'courses'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <GraduationCap className="w-4 h-4" />
               <span>Courses & Tracks</span>
-              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-md bg-[#1f2b42] text-slate-300 font-mono">
+              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-md bg-[#34302b] text-stone-300 font-mono">
                 {courses.length}
               </span>
             </button>
@@ -312,8 +312,8 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('goals')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'goals'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <Target className="w-4 h-4" />
@@ -324,13 +324,13 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('github')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'github'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <Github className="w-4 h-4" />
               <span>GitHub Sync</span>
-              <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-md bg-indigo-950/80 border border-indigo-800/80 text-indigo-300 font-medium">
+              <span className="ml-auto text-[9px] px-1.5 py-0.5 rounded-md bg-copper-950/80 border border-copper-800/80 text-copper-300 font-medium">
                 Repo
               </span>
             </button>
@@ -339,8 +339,8 @@ export const DashboardApp: React.FC = () => {
               onClick={() => setActiveTab('settings')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'settings'
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#182234]'
+                  ? 'bg-copper-600 text-white shadow-md shadow-copper-600/20'
+                  : 'text-stone-400 hover:text-stone-200 hover:bg-[#34302b]'
               }`}
             >
               <Settings className="w-4 h-4" />
@@ -350,13 +350,13 @@ export const DashboardApp: React.FC = () => {
         </div>
 
         {/* Bottom Streak & Quick Action */}
-        <div className="p-4 border-t border-[#1f293d] space-y-3">
-          <div className="bg-[#161f30] border border-[#233047] p-3 rounded-xl flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2 text-slate-200 font-semibold">
+        <div className="p-4 border-t border-[#403b35] space-y-3">
+          <div className="bg-[#2a2724] border border-[#403b35] p-3 rounded-xl flex items-center justify-between text-xs">
+            <div className="flex items-center gap-2 text-stone-200 font-semibold">
               <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
               <span>{streakInfo.currentStreak}-Day Streak</span>
             </div>
-            <span className="text-[11px] text-slate-400">Max: {streakInfo.longestStreak}d</span>
+            <span className="text-[11px] text-stone-400">Max: {streakInfo.longestStreak}d</span>
           </div>
 
 
@@ -366,7 +366,7 @@ export const DashboardApp: React.FC = () => {
       {/* 2. Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         {/* Top Header */}
-        <header className="px-8 py-5 border-b border-[#1f293d] flex items-center justify-between bg-[#0d131f]/90 backdrop-blur sticky top-0 z-20">
+        <header className="px-8 py-5 border-b border-[#403b35] flex items-center justify-between bg-[#191817]/90 backdrop-blur sticky top-0 z-20">
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">
               {activeTab === 'overview' && 'Practice journal'}
@@ -377,13 +377,13 @@ export const DashboardApp: React.FC = () => {
               {activeTab === 'github' && 'GitHub Repository Synchronization'}
               {activeTab === 'settings' && 'Data Management & Extension Settings'}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">{formatHeaderDate(now)}</p>
+            <p className="text-xs text-stone-400 mt-0.5">{formatHeaderDate(now)}</p>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsLogModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md transition"
+              className="flex items-center gap-1.5 px-4 py-2 bg-copper-600 hover:bg-copper-500 text-white rounded-xl text-xs font-semibold shadow-md transition"
             >
               <Plus className="w-4 h-4" />
               <span>Log activity</span>
@@ -395,7 +395,7 @@ export const DashboardApp: React.FC = () => {
         <div className="p-8 space-y-6 flex-1">
           {/* Notification Toast */}
           {notification && (
-            <div className="fixed bottom-6 right-6 z-50 bg-indigo-600 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium animate-slide-up">
+            <div className="fixed bottom-6 right-6 z-50 bg-copper-600 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium animate-slide-up">
               <CheckCircle2 className="w-4 h-4" />
               <span>{notification}</span>
             </div>
@@ -403,11 +403,11 @@ export const DashboardApp: React.FC = () => {
 
           {/* Undo Toast */}
           {undoToastVisible && undoDeletedActivity && (
-            <div className="fixed bottom-6 right-6 z-50 bg-[#1e293b] border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 text-xs">
+            <div className="fixed bottom-6 right-6 z-50 bg-[#34302b] border border-stone-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-4 text-xs">
               <span>Activity deleted</span>
               <button
                 onClick={handleUndoDelete}
-                className="text-indigo-400 hover:text-indigo-300 font-semibold underline flex items-center gap-1"
+                className="text-copper-400 hover:text-copper-300 font-semibold underline flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Undo</span>
@@ -427,26 +427,26 @@ export const DashboardApp: React.FC = () => {
                   <StudyTimer courses={courses} onSessionLogged={loadAllData} />
 
                   {/* Weekly Chart */}
-                  <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
+                  <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm">
                     <div className="flex items-center justify-between mb-4">
                       <h4 className="text-sm font-semibold text-white">Weekly Activity (Questions)</h4>
-                      <span className="text-xs text-slate-400">Current Week</span>
+                      <span className="text-xs text-stone-400">Current Week</span>
                     </div>
                     <div className="h-48 w-full">
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={weeklyData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#233047" vertical={false} />
-                          <XAxis dataKey="dayName" stroke="#64748b" fontSize={11} tickLine={false} />
-                          <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#403b35" vertical={false} />
+                          <XAxis dataKey="dayName" stroke="#aa9e91" fontSize={11} tickLine={false} />
+                          <YAxis stroke="#aa9e91" fontSize={11} tickLine={false} axisLine={false} />
                           <Tooltip
                             contentStyle={{
-                              backgroundColor: '#111827',
-                              borderColor: '#334155',
+                              backgroundColor: '#211f1d',
+                              borderColor: '#514b44',
                               borderRadius: '8px',
                               fontSize: '12px',
                             }}
                           />
-                          <Bar dataKey="questions" name="Questions" fill="#818cf8" radius={[6, 6, 0, 0]} />
+                          <Bar dataKey="questions" name="Questions" fill="#e9aa78" radius={[6, 6, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
@@ -454,7 +454,7 @@ export const DashboardApp: React.FC = () => {
                 </div>
 
                 {/* Right: Recent Activities List */}
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <div>
@@ -462,7 +462,7 @@ export const DashboardApp: React.FC = () => {
                       </div>
                       <button
                         onClick={() => setActiveTab('log')}
-                        className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"
+                        className="text-xs text-copper-400 hover:text-copper-300 font-medium"
                       >
                         View all &rarr;
                       </button>
@@ -472,10 +472,10 @@ export const DashboardApp: React.FC = () => {
                       {activities.slice(0, 5).map((act) => (
                         <div
                           key={act.id}
-                          className="p-3 bg-[#0f172a] border border-[#1f293d] rounded-xl flex items-center justify-between hover:border-slate-700 transition"
+                          className="p-3 bg-[#191817] border border-[#403b35] rounded-xl flex items-center justify-between hover:border-stone-700 transition"
                         >
                           <div className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="w-8 h-8 rounded-lg bg-copper-500/10 text-copper-300 flex items-center justify-center shrink-0 mt-0.5">
                               {(act.activityType || act.type) === 'task' && <Code2 className="w-4 h-4" />}
                               {(act.activityType || act.type) === 'question' && <Code2 className="w-4 h-4" />}
                               {(act.activityType || act.type) === 'lab' && <FlaskConical className="w-4 h-4" />}
@@ -484,7 +484,7 @@ export const DashboardApp: React.FC = () => {
                             </div>
                             <div>
                               <div className="text-xs font-semibold text-white">{act.title || act.courseName}</div>
-                              <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
+                              <div className="text-[11px] text-stone-400 mt-0.5 flex items-center gap-2">
                                 <span>{act.courseName}</span>
                                 <span>•</span>
                                 <span>{formatDateTime(act.completedAt)}</span>
@@ -494,24 +494,24 @@ export const DashboardApp: React.FC = () => {
 
                           <div className="text-right shrink-0">
                             {((act.activityType || act.type) === 'question' || (act.activityType || act.type) === 'task') && (
-                              <div className="text-xs font-bold text-indigo-300">
+                              <div className="text-xs font-bold text-copper-300">
                                 +{act.quantity} {(act.activityType || act.type) === 'task' ? 'Tasks' : 'Q'}
                               </div>
                             )}
-                            <div className="text-[11px] text-slate-400">{formatDuration(act.durationMinutes)}</div>
+                            <div className="text-[11px] text-stone-400">{formatDuration(act.durationMinutes)}</div>
                           </div>
                         </div>
                       ))}
 
                       {activities.length === 0 && (
-                        <div className="text-center py-8 text-slate-500 text-xs">
+                        <div className="text-center py-8 text-stone-500 text-xs">
                           No activities logged yet. Click "+ Log Learning" to get started!
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-[#1f293d] flex items-center justify-between text-xs text-slate-400">
+                  <div className="pt-4 border-t border-[#403b35] flex items-center justify-between text-xs text-stone-400">
                     <span>Total {activities.length} logged activities</span>
                   </div>
                 </div>
@@ -523,23 +523,23 @@ export const DashboardApp: React.FC = () => {
           {activeTab === 'log' && (
             <div className="space-y-4">
               {/* Filters */}
-              <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-4 shadow-sm flex items-center justify-between gap-4">
+              <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-4 shadow-sm flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 flex-1">
                   <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+                    <Search className="w-4 h-4 text-stone-500 absolute left-3 top-2.5" />
                     <input
                       type="text"
                       placeholder="Search activities by title, notes, module..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-[#0f172a] border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-[#191817] border border-stone-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-stone-500 focus:outline-none focus:border-copper-500"
                     />
                   </div>
 
                   <select
                     value={selectedTypeFilter}
                     onChange={(e) => setSelectedTypeFilter(e.target.value)}
-                    className="bg-[#0f172a] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                    className="bg-[#191817] border border-stone-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                   >
                     <option value="all">All Activity Types</option>
                     <option value="question">Questions Solved</option>
@@ -553,7 +553,7 @@ export const DashboardApp: React.FC = () => {
                   <select
                     value={selectedCourseFilter}
                     onChange={(e) => setSelectedCourseFilter(e.target.value)}
-                    className="bg-[#0f172a] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                    className="bg-[#191817] border border-stone-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                   >
                     <option value="all">All Courses</option>
                     {courses.map((c) => (
@@ -564,15 +564,15 @@ export const DashboardApp: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="text-xs text-slate-400 font-mono">
+                <div className="text-xs text-stone-400 font-mono">
                   Showing {filteredActivities.length} of {activities.length}
                 </div>
               </div>
 
               {/* Table */}
-              <div className="bg-[#161f30] border border-[#233047] rounded-2xl overflow-hidden shadow-sm">
-                <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="bg-[#0f172a] text-slate-400 uppercase text-[10px] tracking-wider border-b border-[#233047]">
+              <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl overflow-hidden shadow-sm">
+                <table className="w-full text-left text-xs text-stone-300">
+                  <thead className="bg-[#191817] text-stone-400 uppercase text-[10px] tracking-wider border-b border-[#403b35]">
                     <tr>
                       <th className="py-3 px-4">Date & Time</th>
                       <th className="py-3 px-4">Type</th>
@@ -583,24 +583,24 @@ export const DashboardApp: React.FC = () => {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1f293d]">
+                  <tbody className="divide-y divide-[#403b35]">
                     {filteredActivities.map((act) => (
-                      <tr key={act.id} className="hover:bg-[#182234] transition">
-                        <td className="py-3.5 px-4 font-mono text-[11px] text-slate-400">
+                      <tr key={act.id} className="hover:bg-[#34302b] transition">
+                        <td className="py-3.5 px-4 font-mono text-[11px] text-stone-400">
                           {formatDateTime(act.completedAt)}
                         </td>
                         <td className="py-3.5 px-4">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                               (act.activityType || act.type) === 'task'
-                                ? 'bg-indigo-950/80 text-indigo-300 border border-indigo-800/80'
+                                ? 'bg-copper-950/80 text-copper-300 border border-copper-800/80'
                                 : (act.activityType || act.type) === 'question'
                                 ? 'bg-blue-950/80 text-blue-300 border border-blue-800/80'
                                 : (act.activityType || act.type) === 'lab'
                                 ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/80'
                                 : (act.activityType || act.type) === 'lesson'
                                 ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800/80'
-                                : 'bg-slate-800 text-slate-300 border border-slate-700'
+                                : 'bg-stone-800 text-stone-300 border border-stone-700'
                             }`}
                           >
                             {((act.activityType || act.type) || 'task').replace('_', ' ')}
@@ -610,18 +610,18 @@ export const DashboardApp: React.FC = () => {
                           {act.courseName}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-semibold text-slate-200">{act.title || act.courseName}</div>
+                          <div className="font-semibold text-stone-200">{act.title || act.courseName}</div>
                           {act.module && (
-                            <div className="text-[11px] text-slate-500">Module: {act.module}</div>
+                            <div className="text-[11px] text-stone-500">Module: {act.module}</div>
                           )}
                           {act.notes && (
-                            <div className="text-[11px] text-slate-400 italic line-clamp-1">"{act.notes}"</div>
+                            <div className="text-[11px] text-stone-400 italic line-clamp-1">"{act.notes}"</div>
                           )}
                         </td>
                         <td className="py-3.5 px-4 text-center font-bold text-white">
                           {act.quantity || 1}
                         </td>
-                        <td className="py-3.5 px-4 text-center text-slate-400">
+                        <td className="py-3.5 px-4 text-center text-stone-400">
                           {formatDuration(act.durationMinutes)}
                         </td>
                         <td className="py-3.5 px-4 text-right">
@@ -631,14 +631,14 @@ export const DashboardApp: React.FC = () => {
                                 setEditingActivity(act);
                                 setIsEditModalOpen(true);
                               }}
-                              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                              className="p-1.5 text-stone-400 hover:text-white rounded-lg hover:bg-stone-800"
                               title="Edit Activity"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleDeleteActivity(act.id)}
-                              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-rose-950/50"
+                              className="p-1.5 text-stone-400 hover:text-rose-400 rounded-lg hover:bg-rose-950/50"
                               title="Delete Activity"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -650,7 +650,7 @@ export const DashboardApp: React.FC = () => {
 
                     {filteredActivities.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-slate-500 text-xs">
+                        <td colSpan={7} className="py-12 text-center text-stone-500 text-xs">
                           No activities match your filters.
                         </td>
                       </tr>
@@ -666,22 +666,22 @@ export const DashboardApp: React.FC = () => {
             <div className="space-y-6">
               {/* All-time summary row */}
               <div className="grid grid-cols-4 gap-4">
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5">
-                  <span className="text-xs text-slate-400">Total Questions Solved</span>
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5">
+                  <span className="text-xs text-stone-400">Total Questions Solved</span>
                   <div className="text-3xl font-bold text-white mt-1">{totalQuestionsAllTime}</div>
                 </div>
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5">
-                  <span className="text-xs text-slate-400">Total Labs Completed</span>
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5">
+                  <span className="text-xs text-stone-400">Total Labs Completed</span>
                   <div className="text-3xl font-bold text-white mt-1">{totalLabsAllTime}</div>
                 </div>
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5">
-                  <span className="text-xs text-slate-400">Total Study Time</span>
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5">
+                  <span className="text-xs text-stone-400">Total Study Time</span>
                   <div className="text-3xl font-bold text-white mt-1">
                     {formatDuration(totalStudyMinutesAllTime)}
                   </div>
                 </div>
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5">
-                  <span className="text-xs text-slate-400">Longest Study Streak</span>
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5">
+                  <span className="text-xs text-stone-400">Longest Study Streak</span>
                   <div className="text-3xl font-bold text-orange-400 mt-1">
                     {streakInfo.longestStreak} days
                   </div>
@@ -694,9 +694,9 @@ export const DashboardApp: React.FC = () => {
               {/* Course Distribution & Weekly Comparison */}
               <div className="grid grid-cols-2 gap-6">
                 {/* Course Distribution */}
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm">
                   <h4 className="text-sm font-semibold text-white mb-1">Course Progress Breakdown</h4>
-                  <p className="text-xs text-slate-400 mb-4">Questions solved per course</p>
+                  <p className="text-xs text-stone-400 mb-4">Questions solved per course</p>
 
                   <div className="space-y-4">
                     {courseDist.map((course, idx) => (
@@ -705,13 +705,13 @@ export const DashboardApp: React.FC = () => {
                           <span className="font-medium text-white truncate max-w-[260px]">
                             {course.courseName}
                           </span>
-                          <span className="text-slate-400">
+                          <span className="text-stone-400">
                             {course.questions} questions ({course.percentage}%)
                           </span>
                         </div>
-                        <div className="h-2 w-full bg-[#1f2b42] rounded-full overflow-hidden">
+                        <div className="h-2 w-full bg-[#34302b] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-indigo-500 rounded-full"
+                            className="h-full bg-copper-500 rounded-full"
                             style={{ width: `${course.percentage}%` }}
                           />
                         </div>
@@ -721,24 +721,24 @@ export const DashboardApp: React.FC = () => {
                 </div>
 
                 {/* Weekly Bar Chart */}
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
+                <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm">
                   <h4 className="text-sm font-semibold text-white mb-1">Weekly Questions Distribution</h4>
-                  <p className="text-xs text-slate-400 mb-4">Questions solved per day (Mon-Sun)</p>
+                  <p className="text-xs text-stone-400 mb-4">Questions solved per day (Mon-Sun)</p>
                   <div className="h-56 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={weeklyData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#233047" vertical={false} />
-                        <XAxis dataKey="dayName" stroke="#64748b" fontSize={11} tickLine={false} />
-                        <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#403b35" vertical={false} />
+                        <XAxis dataKey="dayName" stroke="#aa9e91" fontSize={11} tickLine={false} />
+                        <YAxis stroke="#aa9e91" fontSize={11} tickLine={false} axisLine={false} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#111827',
-                            borderColor: '#334155',
+                            backgroundColor: '#211f1d',
+                            borderColor: '#514b44',
                             borderRadius: '8px',
                             fontSize: '12px',
                           }}
                         />
-                        <Bar dataKey="questions" fill="#818cf8" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="questions" fill="#e9aa78" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -755,21 +755,21 @@ export const DashboardApp: React.FC = () => {
                   ? tracks.map((track) => (
                       <div
                         key={track.trackId}
-                        className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm flex flex-col justify-between"
+                        className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm flex flex-col justify-between"
                       >
                         <div>
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-800/80">
+                            <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-copper-950/80 text-copper-300 border border-copper-800/80">
                               Practice Track
                             </span>
-                            <span className="text-xs text-slate-500 font-mono">
+                            <span className="text-xs text-stone-500 font-mono">
                               {track.completedTasks}/{track.totalTasks} Tasks
                             </span>
                           </div>
                           <h4 className="text-sm font-bold text-white mb-2">{track.trackName}</h4>
-                          <div className="h-2 w-full bg-[#1f2b42] rounded-full overflow-hidden my-3">
+                          <div className="h-2 w-full bg-[#34302b] rounded-full overflow-hidden my-3">
                             <div
-                              className="h-full bg-[#818cf8] rounded-full"
+                              className="h-full bg-[#e9aa78] rounded-full"
                               style={{
                                 width: `${Math.min(
                                   100,
@@ -780,18 +780,18 @@ export const DashboardApp: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#1f293d] text-xs">
+                        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#403b35] text-xs">
                           <div>
-                            <span className="text-slate-400 block text-[11px]">Completed</span>
+                            <span className="text-stone-400 block text-[11px]">Completed</span>
                             <span className="text-base font-bold text-emerald-400">{track.completedTasks}</span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[11px]">Pending</span>
-                            <span className="text-base font-bold text-slate-300">{track.pendingTasks}</span>
+                            <span className="text-stone-400 block text-[11px]">Pending</span>
+                            <span className="text-base font-bold text-stone-300">{track.pendingTasks}</span>
                           </div>
                           <div>
-                            <span className="text-slate-400 block text-[11px]">Total Tasks</span>
-                            <span className="text-base font-bold text-indigo-300">{track.totalTasks}</span>
+                            <span className="text-stone-400 block text-[11px]">Total Tasks</span>
+                            <span className="text-base font-bold text-copper-300">{track.totalTasks}</span>
                           </div>
                         </div>
                       </div>
@@ -808,27 +808,27 @@ export const DashboardApp: React.FC = () => {
                       return (
                         <div
                           key={course.id}
-                          className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm flex flex-col justify-between"
+                          className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-5 shadow-sm flex flex-col justify-between"
                         >
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-800/80">
+                              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-copper-950/80 text-copper-300 border border-copper-800/80">
                                 {course.category || 'Certification'}
                               </span>
-                              <span className="text-xs text-slate-500 font-mono">
+                              <span className="text-xs text-stone-500 font-mono">
                                 {courseActivities.length} logs
                               </span>
                             </div>
                             <h4 className="text-sm font-bold text-white mb-2">{course.name}</h4>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#1f293d] text-xs">
+                          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#403b35] text-xs">
                             <div>
-                              <span className="text-slate-400 block text-[11px]">Questions Solved</span>
-                              <span className="text-base font-bold text-indigo-300">{questions}</span>
+                              <span className="text-stone-400 block text-[11px]">Questions Solved</span>
+                              <span className="text-base font-bold text-copper-300">{questions}</span>
                             </div>
                             <div>
-                              <span className="text-slate-400 block text-[11px]">Labs Completed</span>
+                              <span className="text-stone-400 block text-[11px]">Labs Completed</span>
                               <span className="text-base font-bold text-cyan-300">{labs}</span>
                             </div>
                           </div>
@@ -841,17 +841,17 @@ export const DashboardApp: React.FC = () => {
 
           {/* ===================== TAB 5: GOALS ===================== */}
           {activeTab === 'goals' && (
-            <div className="max-w-xl bg-[#161f30] border border-[#233047] rounded-2xl p-6 shadow-sm space-y-5">
+            <div className="max-w-xl bg-[#2a2724] border border-[#403b35] rounded-2xl p-6 shadow-sm space-y-5">
               <div>
                 <h4 className="text-base font-bold text-white">Daily & Weekly Targets</h4>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-400">
                   Configure target metrics for questions, labs, and daily study time
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-stone-300 mb-1">
                     Daily Questions Target (Primary Metric)
                   </label>
                   <input
@@ -860,27 +860,27 @@ export const DashboardApp: React.FC = () => {
                     max="200"
                     value={goals.dailyQuestions}
                     onChange={(e) => setGoals({ ...goals, dailyQuestions: parseInt(e.target.value) || 15 })}
-                    className="w-full bg-[#0f172a] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-[#191817] border border-stone-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-copper-500"
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-stone-500 mt-1">
                     Used for progress bar & extension icon badge count.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Daily Labs Target</label>
+                    <label className="block text-xs font-semibold text-stone-300 mb-1">Daily Labs Target</label>
                     <input
                       type="number"
                       min="1"
                       max="20"
                       value={goals.dailyLabs}
                       onChange={(e) => setGoals({ ...goals, dailyLabs: parseInt(e.target.value) || 2 })}
-                      className="w-full bg-[#0f172a] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#191817] border border-stone-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-stone-300 mb-1">
                       Daily Study Time (Minutes)
                     </label>
                     <input
@@ -891,18 +891,18 @@ export const DashboardApp: React.FC = () => {
                       onChange={(e) =>
                         setGoals({ ...goals, dailyLearningMinutes: parseInt(e.target.value) || 120 })
                       }
-                      className="w-full bg-[#0f172a] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#191817] border border-stone-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-800">
+                <div className="pt-3 border-t border-stone-800">
                   <button
                     onClick={async () => {
                       await StorageService.saveGoals(goals);
                       showNotification('Goals saved successfully!');
                     }}
-                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-600/30 transition"
+                    className="px-5 py-2.5 bg-copper-600 hover:bg-copper-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-copper-600/30 transition"
                   >
                     Save Goals
                   </button>
@@ -925,24 +925,24 @@ export const DashboardApp: React.FC = () => {
           {activeTab === 'settings' && (
             <div className="max-w-xl space-y-6">
               {/* Backup & Export */}
-              <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-6 shadow-sm space-y-4">
                 <h4 className="text-sm font-bold text-white">Data Export & Backup</h4>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-stone-400">
                   All your data is stored locally in your browser. Export backups for safekeeping.
                 </p>
 
                 <div className="flex gap-3">
                   <button
                     onClick={handleExportJSON}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium border border-slate-700 transition"
+                    className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-xl text-xs font-medium border border-stone-700 transition"
                   >
-                    <Download className="w-4 h-4 text-indigo-400" />
+                    <Download className="w-4 h-4 text-copper-400" />
                     <span>Export JSON Backup</span>
                   </button>
 
                   <button
                     onClick={handleExportCSV}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium border border-slate-700 transition"
+                    className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-xl text-xs font-medium border border-stone-700 transition"
                   >
                     <Download className="w-4 h-4 text-emerald-400" />
                     <span>Export CSV (Activities)</span>
@@ -951,23 +951,23 @@ export const DashboardApp: React.FC = () => {
               </div>
 
               {/* Import */}
-              <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-6 shadow-sm space-y-4">
                 <h4 className="text-sm font-bold text-white">Restore from Backup</h4>
-                <p className="text-xs text-slate-400">Import a previously saved JSON backup file.</p>
+                <p className="text-xs text-stone-400">Import a previously saved JSON backup file.</p>
                 <div>
                   <input
                     type="file"
                     accept=".json"
                     onChange={handleImportJSON}
-                    className="text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer"
+                    className="text-xs text-stone-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-copper-600 file:text-white hover:file:bg-copper-500 cursor-pointer"
                   />
                 </div>
               </div>
 
               {/* Reset Data */}
-              <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="bg-[#2a2724] border border-[#403b35] rounded-2xl p-6 shadow-sm space-y-4">
                 <h4 className="text-sm font-bold text-white">Reset & Clear Data</h4>
-                <p className="text-xs text-slate-400">Permanently erase all local learning records and tracks.</p>
+                <p className="text-xs text-stone-400">Permanently erase all local learning records and tracks.</p>
                 <div className="flex items-center justify-between pt-2">
                   <button
                     onClick={handleClearData}

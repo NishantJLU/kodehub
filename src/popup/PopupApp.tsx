@@ -376,24 +376,24 @@ export const PopupApp: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="w-[380px] h-[480px] bg-[#0d131f] flex flex-col items-center justify-center text-slate-400 gap-3">
-        <RefreshCw className="w-6 h-6 animate-spin text-indigo-400" />
+      <div className="w-[380px] h-[480px] bg-[#191817] flex flex-col items-center justify-center text-stone-400 gap-3">
+        <RefreshCw className="w-6 h-6 animate-spin text-copper-400" />
         <span className="text-xs">Loading learning data...</span>
       </div>
     );
   }
 
   return (
-    <div className="practice-popup w-[390px] max-h-[580px] overflow-y-auto bg-[#0d131f] text-slate-100 p-3.5 font-sans select-none antialiased">
+    <div className="practice-popup w-[390px] max-h-[580px] overflow-y-auto bg-[#191817] text-stone-100 p-3.5 font-sans select-none antialiased">
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#1e2638] border border-[#2d3a54] flex items-center justify-center text-indigo-400 shadow-inner">
-            <LayoutDashboard className="w-3.5 h-3.5 text-indigo-300" />
+          <div className="w-7 h-7 rounded-lg bg-[#34302b] border border-[#514b44] flex items-center justify-center text-copper-400 shadow-inner">
+            <LayoutDashboard className="w-3.5 h-3.5 text-copper-300" />
           </div>
           <div>
             <div className="text-xs font-bold text-white tracking-tight leading-none">KodeHub</div>
-            <div className="text-[10px] text-slate-400 font-medium">KodeKloud Engineer</div>
+            <div className="text-[10px] text-stone-400 font-medium">KodeKloud Engineer</div>
           </div>
         </div>
 
@@ -404,8 +404,8 @@ export const PopupApp: React.FC = () => {
             disabled={isSyncing}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold transition active:scale-95 shadow-sm ${
               isKodeKloudTab
-                ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                ? 'bg-copper-600 hover:bg-copper-500 text-white'
+                : 'bg-stone-800 hover:bg-stone-700 text-stone-300'
             }`}
             title={isKodeKloudTab ? 'Sync progress from active KodeKloud page' : 'Open KodeKloud Engineer to sync'}
           >
@@ -420,7 +420,7 @@ export const PopupApp: React.FC = () => {
                 ? 'bg-emerald-950/70 border-emerald-800/80 text-emerald-400'
                 : lastSync?.status === 'failed'
                 ? 'bg-rose-950/70 border-rose-800/80 text-rose-400'
-                : 'bg-slate-900 border-slate-700 text-slate-400'
+                : 'bg-stone-900 border-stone-700 text-stone-400'
             }`}
           >
             <span
@@ -429,7 +429,7 @@ export const PopupApp: React.FC = () => {
                   ? 'bg-emerald-400 animate-pulse'
                   : lastSync?.status === 'failed'
                   ? 'bg-rose-400'
-                  : 'bg-slate-500'
+                  : 'bg-stone-500'
               }`}
             />
             <span>
@@ -449,10 +449,10 @@ export const PopupApp: React.FC = () => {
       <PracticeSummary stats={dailyStats} />
 
       {/* 5. Weekly Activity Card */}
-      <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 mb-3 shadow-sm">
+      <div className="bg-[#2a2724] border border-[#403b35] rounded-xl p-3 mb-3 shadow-sm">
         <div className="flex items-center justify-between text-xs mb-2">
           <span className="font-semibold text-white">Weekly activity</span>
-          <span className="text-[10px] text-slate-400">Last 7 days</span>
+          <span className="text-[10px] text-stone-400">Last 7 days</span>
         </div>
 
         <div className="h-20 flex items-end justify-between gap-1 pt-2">
@@ -471,21 +471,21 @@ export const PopupApp: React.FC = () => {
                     className={`w-full rounded-sm transition-all duration-300 ${
                       count > 0
                         ? isToday
-                          ? 'bg-[#818cf8]'
-                          : 'bg-[#6366f1]/80 hover:bg-[#818cf8]'
-                        : 'bg-[#1f2b42]'
+                          ? 'bg-[#e9aa78]'
+                          : 'bg-[#bd794b]/80 hover:bg-[#e9aa78]'
+                        : 'bg-[#34302b]'
                     }`}
                     style={{ height: `${barHeight}%` }}
                   />
                   {count > 0 && (
-                    <span className="absolute -top-4 text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition whitespace-nowrap bg-slate-900/90 px-1 rounded pointer-events-none z-10">
+                    <span className="absolute -top-4 text-[9px] text-stone-300 opacity-0 group-hover:opacity-100 transition whitespace-nowrap bg-stone-900/90 px-1 rounded pointer-events-none z-10">
                       {count}
                     </span>
                   )}
                 </div>
                 <span
                   className={`text-[9px] ${
-                    isToday ? 'text-indigo-400 font-bold' : 'text-slate-400'
+                    isToday ? 'text-copper-400 font-bold' : 'text-stone-400'
                   }`}
                 >
                   {d.dayLetter}
@@ -497,19 +497,19 @@ export const PopupApp: React.FC = () => {
       </div>
 
       {/* 6. Streak Bar */}
-      <div className="bg-[#161f30] border border-[#233047] rounded-xl px-3 py-2 flex items-center justify-between text-xs mb-3 shadow-sm">
-        <div className="flex items-center gap-1.5 font-medium text-slate-200">
+      <div className="bg-[#2a2724] border border-[#403b35] rounded-xl px-3 py-2 flex items-center justify-between text-xs mb-3 shadow-sm">
+        <div className="flex items-center gap-1.5 font-medium text-stone-200">
           <Flame className="w-4 h-4 text-amber-500 fill-amber-500 animate-pulse" />
           <span>{streakInfo.currentStreak}-day streak</span>
         </div>
-        <div className="text-[10px] text-slate-400">
+        <div className="text-[10px] text-stone-400">
           Longest: {streakInfo.longestStreak} days
         </div>
       </div>
 
       {/* Sync Status Banner */}
       {lastSync && (
-        <div className="mb-2.5 px-2.5 py-1.5 bg-[#161f30] border border-[#233047] rounded-xl flex items-center justify-between text-[11px] text-slate-300">
+        <div className="mb-2.5 px-2.5 py-1.5 bg-[#2a2724] border border-[#403b35] rounded-xl flex items-center justify-between text-[11px] text-stone-300">
           <div className="flex items-center gap-1.5 truncate">
             {lastSync.status === 'successful' ? (
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -520,7 +520,7 @@ export const PopupApp: React.FC = () => {
             )}
             <span className="truncate">{lastSync.message || 'Ready to sync'}</span>
           </div>
-          <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-2">
+          <span className="text-[10px] text-stone-400 font-mono shrink-0 ml-2">
             {formatSyncTime(lastSync.lastSyncedAt)}
           </span>
         </div>
@@ -528,14 +528,14 @@ export const PopupApp: React.FC = () => {
 
       {/* GitHub Sync Status Bar (Decoupled from local sync) */}
       {gitHubConfig?.selectedRepo && (
-        <div className="mb-2.5 px-2.5 py-1.5 bg-[#121a28] border border-[#1e2a3e] rounded-xl flex items-center justify-between text-[10px] text-slate-300">
+        <div className="mb-2.5 px-2.5 py-1.5 bg-[#211f1d] border border-[#403b35] rounded-xl flex items-center justify-between text-[10px] text-stone-300">
           <div className="flex items-center gap-1.5 truncate">
-            <Github className="w-3 h-3 text-slate-400 shrink-0" />
-            <span className="truncate text-slate-300 font-mono">
+            <Github className="w-3 h-3 text-stone-400 shrink-0" />
+            <span className="truncate text-stone-300 font-mono">
               {gitHubConfig.selectedRepo.name}
             </span>
             {gitHubConfig.autoSync && (
-              <span className="text-[8px] px-1 rounded bg-indigo-950/90 text-indigo-400 border border-indigo-800/80">
+              <span className="text-[8px] px-1 rounded bg-copper-950/90 text-copper-400 border border-copper-800/80">
                 Auto
               </span>
             )}
@@ -557,7 +557,7 @@ export const PopupApp: React.FC = () => {
           <button
             onClick={handlePushGitHub}
             disabled={isGitHubSyncing || gitHubConfig.lastSyncStatus === 'syncing'}
-            className="text-indigo-400 hover:text-indigo-300 flex items-center gap-1 shrink-0 font-medium hover:underline disabled:opacity-50"
+            className="text-copper-400 hover:text-copper-300 flex items-center gap-1 shrink-0 font-medium hover:underline disabled:opacity-50"
             title="Push verified progress to GitHub"
           >
             <RefreshCw className={`w-2.5 h-2.5 ${isGitHubSyncing || gitHubConfig.lastSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
@@ -567,10 +567,10 @@ export const PopupApp: React.FC = () => {
       )}
 
       {/* 7. Action Footer */}
-      <div className="flex items-center gap-2 pt-1 border-t border-[#1e2a3f]">
+      <div className="flex items-center gap-2 pt-1 border-t border-[#403b35]">
         <button
           onClick={() => setIsLogModalOpen(true)}
-          className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-98 shadow-sm"
+          className="flex-1 bg-copper-600 hover:bg-copper-500 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-98 shadow-sm"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Log Activity</span>
@@ -578,7 +578,7 @@ export const PopupApp: React.FC = () => {
 
         <button
           onClick={openDashboard}
-          className="bg-[#161f30] hover:bg-[#1f2a3f] text-slate-300 hover:text-white p-2 rounded-xl border border-[#233047] transition flex items-center justify-center"
+          className="bg-[#2a2724] hover:bg-[#34302b] text-stone-300 hover:text-white p-2 rounded-xl border border-[#403b35] transition flex items-center justify-center"
           title="Open Full Analytics Dashboard"
         >
           <span className="text-xs">Dashboard</span><ExternalLink className="ml-2 w-4 h-4" />

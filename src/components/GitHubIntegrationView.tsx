@@ -265,19 +265,19 @@ export const GitHubIntegrationView: React.FC<Props> = ({
   return (
     <div className="space-y-6 max-w-5xl">
       {/* Header Banner */}
-      <div className="bg-[#111827] border border-[#1f293d] rounded-2xl p-6 shadow-sm flex items-start justify-between">
+      <div className="bg-[#211f1d] border border-[#403b35] rounded-2xl p-6 shadow-sm flex items-start justify-between">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-copper-600/20 border border-copper-500/30 flex items-center justify-center text-copper-400 shrink-0">
             <Github className="w-6 h-6" />
           </div>
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
               GitHub Synchronization
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-950/80 border border-indigo-800/80 text-indigo-400 font-normal">
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-copper-950/80 border border-copper-800/80 text-copper-400 font-normal">
                 LeetHub Style
               </span>
             </h2>
-            <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs text-stone-400 mt-1 max-w-2xl leading-relaxed">
               Automatically synchronize your verified KodeKloud learning progress, solved questions,
               hands-on labs, and analytics directly into your own GitHub repository.
             </p>
@@ -289,7 +289,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
             <img
               src={config.user.avatar_url}
               alt={config.user.login}
-              className="w-9 h-9 rounded-full border border-indigo-500/50 shadow"
+              className="w-9 h-9 rounded-full border border-copper-500/50 shadow"
             />
             <div className="text-right">
               <div className="text-xs font-bold text-white">@{config.user.login}</div>
@@ -306,15 +306,15 @@ export const GitHubIntegrationView: React.FC<Props> = ({
 
       {/* 1. If NOT authenticated: Connect View */}
       {!config?.token ? (
-        <div className="bg-[#111827] border border-[#1f293d] rounded-2xl p-6 shadow-sm">
+        <div className="bg-[#211f1d] border border-[#403b35] rounded-2xl p-6 shadow-sm">
           <div className="max-w-xl">
             <h3 className="text-base font-bold text-white mb-2 flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-indigo-400" />
+              <KeyRound className="w-4 h-4 text-copper-400" />
               Connect with GitHub Token
             </h3>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+            <p className="text-xs text-stone-400 mb-4 leading-relaxed">
               Generate a GitHub Personal Access Token (PAT) with the{' '}
-              <code className="text-indigo-300 bg-[#162032] px-1.5 py-0.5 rounded border border-[#23334f]">
+              <code className="text-copper-300 bg-[#2a2724] px-1.5 py-0.5 rounded border border-[#403b35]">
                 repo
               </code>{' '}
               scope (or Fine-grained token with <em>Contents: Read and write</em>) to allow KodeHub to
@@ -323,7 +323,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
 
             <form onSubmit={handleConnect} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-stone-300 mb-1.5">
                   Personal Access Token
                 </label>
                 <input
@@ -331,7 +331,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
                   placeholder="ghp_xxxxxxxxxxxxxxxxxxxx or github_pat_xxxx"
-                  className="w-full bg-[#162032] border border-[#23334f] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition font-mono"
+                  className="w-full bg-[#2a2724] border border-[#403b35] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-stone-500 focus:outline-none focus:border-copper-500 transition font-mono"
                   required
                 />
               </div>
@@ -347,7 +347,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                 <button
                   type="submit"
                   disabled={isAuthenticating || !tokenInput.trim()}
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-2 transition active:scale-98 disabled:opacity-50 shadow-md shadow-indigo-600/20"
+                  className="bg-copper-600 hover:bg-copper-500 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-2 transition active:scale-98 disabled:opacity-50 shadow-md shadow-copper-600/20"
                 >
                   {isAuthenticating ? (
                     <>
@@ -366,7 +366,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                   href="https://github.com/settings/tokens/new?scopes=repo&description=KodeHub%20Learning%20Tracker"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 hover:underline"
+                  className="text-xs text-copper-400 hover:text-copper-300 flex items-center gap-1 hover:underline"
                 >
                   <span>Generate token on GitHub</span>
                   <ExternalLink className="w-3 h-3" />
@@ -381,10 +381,10 @@ export const GitHubIntegrationView: React.FC<Props> = ({
           {/* Main Controls (2 cols) */}
           <div className="lg:col-span-2 space-y-6">
             {/* Target Repository Selection */}
-            <div className="bg-[#111827] border border-[#1f293d] rounded-2xl p-6 shadow-sm space-y-4">
+            <div className="bg-[#211f1d] border border-[#403b35] rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <FolderGit2 className="w-4 h-4 text-indigo-400" />
+                  <FolderGit2 className="w-4 h-4 text-copper-400" />
                   Target Progress Repository
                 </h3>
                 {config.selectedRepo && (
@@ -393,7 +393,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                       href={config.selectedRepo.html_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-950/80 border border-indigo-700/80 text-indigo-300 hover:text-indigo-200 flex items-center gap-1 transition hover:bg-indigo-900/80 shadow-sm"
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-copper-950/80 border border-copper-700/80 text-copper-300 hover:text-copper-200 flex items-center gap-1 transition hover:bg-copper-900/80 shadow-sm"
                       title="Open repository in GitHub"
                     >
                       <span>Open Repository</span>
@@ -415,7 +415,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
 
               {/* Repo Selector Dropdown */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-medium text-stone-300 mb-1.5">
                   Select Existing Repository
                 </label>
                 <div className="flex items-center gap-2">
@@ -423,7 +423,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                     value={config.selectedRepo ? String(config.selectedRepo.id) : ''}
                     onChange={(e) => handleSelectRepo(e.target.value)}
                     disabled={isLoadingRepos}
-                    className="flex-1 bg-[#162032] border border-[#23334f] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 transition"
+                    className="flex-1 bg-[#2a2724] border border-[#403b35] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-copper-500 transition"
                   >
                     <option value="">-- Choose a repository --</option>
                     {repos.map((r) => (
@@ -436,7 +436,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                   <button
                     onClick={() => fetchRepos(config.token)}
                     disabled={isLoadingRepos}
-                    className="p-2 bg-[#162032] hover:bg-[#1e2b42] border border-[#23334f] rounded-xl text-slate-300 transition"
+                    className="p-2 bg-[#2a2724] hover:bg-[#403b35] border border-[#403b35] rounded-xl text-stone-300 transition"
                     title="Refresh repositories"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoadingRepos ? 'animate-spin' : ''}`} />
@@ -445,16 +445,16 @@ export const GitHubIntegrationView: React.FC<Props> = ({
               </div>
 
               {/* OR Create New Repository */}
-              <div className="pt-3 border-t border-[#1f293d]">
+              <div className="pt-3 border-t border-[#403b35]">
                 <details className="group">
-                  <summary className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer font-medium flex items-center gap-1 select-none">
+                  <summary className="text-xs text-copper-400 hover:text-copper-300 cursor-pointer font-medium flex items-center gap-1 select-none">
                     <Plus className="w-3.5 h-3.5 transition group-open:rotate-45" />
                     <span>Create a new repository for KodeHub progress</span>
                   </summary>
 
-                  <form onSubmit={handleCreateRepo} className="mt-3 space-y-3 bg-[#0d131f] p-4 rounded-xl border border-[#1f293d]">
+                  <form onSubmit={handleCreateRepo} className="mt-3 space-y-3 bg-[#191817] p-4 rounded-xl border border-[#403b35]">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                      <label className="block text-[11px] font-medium text-stone-300 mb-1">
                         Repository Name
                       </label>
                       <input
@@ -462,13 +462,13 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                         value={newRepoName}
                         onChange={(e) => setNewRepoName(e.target.value)}
                         placeholder="KodeHub-Progress"
-                        className="w-full bg-[#162032] border border-[#23334f] rounded-lg px-3 py-1.5 text-xs text-white font-mono"
+                        className="w-full bg-[#2a2724] border border-[#403b35] rounded-lg px-3 py-1.5 text-xs text-white font-mono"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                      <label className="block text-[11px] font-medium text-stone-300 mb-1">
                         Description (optional)
                       </label>
                       <input
@@ -476,28 +476,28 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                         value={newRepoDesc}
                         onChange={(e) => setNewRepoDesc(e.target.value)}
                         placeholder="KodeKloud learning progress"
-                        className="w-full bg-[#162032] border border-[#23334f] rounded-lg px-3 py-1.5 text-xs text-white"
+                        className="w-full bg-[#2a2724] border border-[#403b35] rounded-lg px-3 py-1.5 text-xs text-white"
                       />
                     </div>
 
                     <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-xs text-stone-300 cursor-pointer">
                         <input
                           type="radio"
                           name="visibility"
                           checked={newRepoPrivate}
                           onChange={() => setNewRepoPrivate(true)}
-                          className="accent-indigo-500"
+                          className="accent-copper-500"
                         />
                         <span>Private repository (Recommended)</span>
                       </label>
-                      <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-xs text-stone-300 cursor-pointer">
                         <input
                           type="radio"
                           name="visibility"
                           checked={!newRepoPrivate}
                           onChange={() => setNewRepoPrivate(false)}
-                          className="accent-indigo-500"
+                          className="accent-copper-500"
                         />
                         <span>Public</span>
                       </label>
@@ -506,7 +506,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                     <button
                       type="submit"
                       disabled={isCreatingRepo || !newRepoName.trim()}
-                      className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-1.5 px-4 rounded-lg text-xs flex items-center gap-1.5 transition active:scale-98 disabled:opacity-50"
+                      className="bg-copper-600 hover:bg-copper-500 text-white font-semibold py-1.5 px-4 rounded-lg text-xs flex items-center gap-1.5 transition active:scale-98 disabled:opacity-50"
                     >
                       {isCreatingRepo ? (
                         <>
@@ -527,16 +527,16 @@ export const GitHubIntegrationView: React.FC<Props> = ({
 
             {/* Synchronization Options & Actions */}
             {config.selectedRepo && (
-              <div className="bg-[#111827] border border-[#1f293d] rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="bg-[#211f1d] border border-[#403b35] rounded-2xl p-6 shadow-sm space-y-4">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <Radio className="w-4 h-4 text-emerald-400" />
                   Synchronization Settings
                 </h3>
 
-                <div className="flex items-center justify-between p-3.5 bg-[#162032] border border-[#23334f] rounded-xl">
+                <div className="flex items-center justify-between p-3.5 bg-[#2a2724] border border-[#403b35] rounded-xl">
                   <div>
                     <div className="text-xs font-semibold text-white">Automatic GitHub Push</div>
-                    <div className="text-[11px] text-slate-400">
+                    <div className="text-[11px] text-stone-400">
                       Whenever new verified task completions are detected on KodeKloud, automatically
                       commit updates to GitHub.
                     </div>
@@ -544,12 +544,12 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                   <button
                     onClick={handleToggleAutoSync}
                     className={`w-11 h-6 rounded-full transition-colors relative p-0.5 ${
-                      config.autoSync ? 'bg-indigo-600' : 'bg-slate-700'
+                      config.autoSync ? 'bg-copper-600' : 'bg-stone-700'
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-full bg-white transition-transform ${
-                        config.autoSync ? 'translate-x-5' : 'translate-x-0'
+                        config.autoSync ? 'transtone-x-5' : 'transtone-x-0'
                       }`}
                     />
                   </button>
@@ -559,7 +559,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                   <button
                     onClick={handleManualSync}
                     disabled={isSyncing}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-2 transition active:scale-98 shadow-md shadow-indigo-600/20 disabled:opacity-50"
+                    className="bg-copper-600 hover:bg-copper-500 text-white font-semibold py-2 px-5 rounded-xl text-xs flex items-center gap-2 transition active:scale-98 shadow-md shadow-copper-600/20 disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                     <span>{isSyncing ? 'Pushing to GitHub...' : 'Push to GitHub Now'}</span>
@@ -569,7 +569,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                     href={config.selectedRepo.html_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="p-2 bg-[#162032] hover:bg-[#1e2b42] border border-[#23334f] rounded-xl text-xs text-slate-300 hover:text-white flex items-center gap-1.5 transition"
+                    className="p-2 bg-[#2a2724] hover:bg-[#403b35] border border-[#403b35] rounded-xl text-xs text-stone-300 hover:text-white flex items-center gap-1.5 transition"
                   >
                     <span>View on GitHub</span>
                     <ExternalLink className="w-3 h-3" />
@@ -577,7 +577,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                 </div>
 
                 {syncStatus && (
-                  <div className="text-xs text-slate-300 p-3 bg-[#0d131f] border border-[#1f293d] rounded-xl flex items-center gap-2">
+                  <div className="text-xs text-stone-300 p-3 bg-[#191817] border border-[#403b35] rounded-xl flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <span>{syncStatus}</span>
                   </div>
@@ -589,43 +589,43 @@ export const GitHubIntegrationView: React.FC<Props> = ({
           {/* Right Column: Repository Structure & History */}
           <div className="space-y-6">
             {/* Repo Architecture preview */}
-            <div className="bg-[#111827] border border-[#1f293d] rounded-2xl p-5 shadow-sm space-y-3">
+            <div className="bg-[#211f1d] border border-[#403b35] rounded-2xl p-5 shadow-sm space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center gap-1.5">
-                <FileCode2 className="w-3.5 h-3.5 text-indigo-400" />
+                <FileCode2 className="w-3.5 h-3.5 text-copper-400" />
                 Repository Layout
               </h3>
-              <div className="font-mono text-[11px] text-slate-300 bg-[#0d131f] p-3 rounded-xl border border-[#1f293d] leading-relaxed">
+              <div className="font-mono text-[11px] text-stone-300 bg-[#191817] p-3 rounded-xl border border-[#403b35] leading-relaxed">
                 <div>📁 kodekloud-progress/</div>
-                <div className="text-slate-500 pl-3">├── 📄 README.md</div>
-                <div className="text-indigo-400 pl-3">├── 📁 Courses/</div>
-                <div className="text-indigo-300 pl-6">├── 📁 100-Days-of-MLOps/</div>
-                <div className="text-slate-400 pl-9">├── 📄 README.md</div>
-                <div className="text-slate-400 pl-9">├── 📄 progress.json</div>
+                <div className="text-stone-500 pl-3">├── 📄 README.md</div>
+                <div className="text-copper-400 pl-3">├── 📁 Courses/</div>
+                <div className="text-copper-300 pl-6">├── 📁 100-Days-of-MLOps/</div>
+                <div className="text-stone-400 pl-9">├── 📄 README.md</div>
+                <div className="text-stone-400 pl-9">├── 📄 progress.json</div>
                 <div className="text-amber-400 pl-9">├── 📁 Tasks/ (e.g. 001-intro/)</div>
                 <div className="text-cyan-400 pl-9">└── 📁 Activity/ (daily & log)</div>
-                <div className="text-indigo-300 pl-6">├── 📁 100-Days-of-DevOps/</div>
-                <div className="text-indigo-300 pl-6">└── 📁 100-Days-of-Cloud-Azure/</div>
+                <div className="text-copper-300 pl-6">├── 📁 100-Days-of-DevOps/</div>
+                <div className="text-copper-300 pl-6">└── 📁 100-Days-of-Cloud-Azure/</div>
                 <div className="text-emerald-400 pl-3">└── 📁 Analytics/</div>
-                <div className="text-slate-400 pl-6">├── overall-progress.json</div>
-                <div className="text-slate-400 pl-6">├── weekly-summary.json</div>
-                <div className="text-slate-400 pl-6">└── monthly-summary.json</div>
+                <div className="text-stone-400 pl-6">├── overall-progress.json</div>
+                <div className="text-stone-400 pl-6">├── weekly-summary.json</div>
+                <div className="text-stone-400 pl-6">└── monthly-summary.json</div>
               </div>
             </div>
 
             {/* Commit History */}
-            <div className="bg-[#111827] border border-[#1f293d] rounded-2xl p-5 shadow-sm space-y-3">
+            <div className="bg-[#211f1d] border border-[#403b35] rounded-2xl p-5 shadow-sm space-y-3">
               <h3 className="text-xs font-bold text-white flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                  <Clock className="w-3.5 h-3.5 text-copper-400" />
                   Upload History
                 </span>
-                <span className="text-[10px] text-slate-500 font-mono font-normal">
+                <span className="text-[10px] text-stone-500 font-mono font-normal">
                   {history.length} commits
                 </span>
               </h3>
 
               {history.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-500">
+                <div className="text-center py-6 text-xs text-stone-500">
                   No synchronization commits yet.
                 </div>
               ) : (
@@ -633,9 +633,9 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                   {history.map((record) => (
                     <div
                       key={record.id}
-                      className="p-2.5 bg-[#0d131f] border border-[#1f293d] rounded-xl text-xs space-y-1 hover:border-[#2f405e] transition"
+                      className="p-2.5 bg-[#191817] border border-[#403b35] rounded-xl text-xs space-y-1 hover:border-[#514b44] transition"
                     >
-                      <div className="flex items-center justify-between text-[10px] text-slate-400">
+                      <div className="flex items-center justify-between text-[10px] text-stone-400">
                         <span>{formatDateTime(record.timestamp)}</span>
                         <span className="text-emerald-400 font-medium">Synced</span>
                       </div>
@@ -647,7 +647,7 @@ export const GitHubIntegrationView: React.FC<Props> = ({
                           href={record.commitUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[10px] text-indigo-400 hover:text-indigo-300 font-mono flex items-center gap-1 hover:underline"
+                          className="text-[10px] text-copper-400 hover:text-copper-300 font-mono flex items-center gap-1 hover:underline"
                         >
                           <span>{record.commitSha.slice(0, 7)}</span>
                           <ExternalLink className="w-2.5 h-2.5" />

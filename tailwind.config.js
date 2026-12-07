@@ -11,21 +11,24 @@ export default {
     extend: {
       colors: {
         dark: {
-          bg: "#0d131f",
-          card: "#161f30",
+          bg: "#191817",
+          card: "#2a2724",
           cardHover: "#1c273d",
-          border: "#233047",
+          border: "#403b35",
           subtle: "#1c2536",
         },
-        brand: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
+        copper: {
+          50: "#fff6ef",
+          100: "#ffead9",
+          200: "#edbe9a",
+          300: "#edbe9a",
+          400: "#e9aa78",
+          500: "#bd794b",
+          600: "#87492a",
+          700: "#703d25",
+          800: "#593425",
+          900: "#422c23",
+          950: "#2c1f19",
         }
       },
       fontFamily: {
