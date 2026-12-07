@@ -87,8 +87,7 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
             <Clock className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-white">Focus Study Timer</h4>
-            <p className="text-[11px] text-slate-400">Track hands-on lab or study sessions in real-time</p>
+            <h4 className="text-sm font-semibold text-white">Session timer</h4>
           </div>
         </div>
 
@@ -192,7 +191,7 @@ export const StudyTimer: React.FC<Props> = ({ courses, onSessionLogged }) => {
           ) : (
             <>
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Log as Study Activity</span>
+              <span>Save session</span>
             </>
           )}
         </button>

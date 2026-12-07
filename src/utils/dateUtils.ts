@@ -23,7 +23,7 @@ export function formatHeaderDate(date: Date = new Date()): string {
   const dayName = date.toLocaleDateString('en-US', { weekday: 'long' });
   const monthName = date.toLocaleDateString('en-US', { month: 'long' });
   const dayNum = date.getDate();
-  return `${dayName}, ${monthName} ${dayNum} · Your daily progress`;
+  return `${dayName}, ${monthName} ${dayNum}`;
 }
 
 export function formatDuration(minutes?: number): string {

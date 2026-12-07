@@ -26,3 +26,71 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+/* A paper summary anchors the two views. The tabular figures share a baseline
+   so totals stay legible as a session progresses. */
+.practice-summary {
+  background: #f3f0e5;
+  color: #192e29;
+  border-top: 4px solid #75b69a;
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) 2fr;
+  align-items: center;
+  gap: 36px;
+  padding: 28px 32px;
+  font-variant-numeric: tabular-nums;
+}
+.practice-goal h3, .practice-metrics dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #486057;
+}
+.goal-count, .practice-metrics dd {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  line-height: 1.15;
+}
+.goal-count { font-size: 52px; }
+.goal-count small { font-size: 22px; color: #52665b; }
+.practice-goal progress { width: 100%; height: 5px; appearance: none; }
+.practice-goal progress::-webkit-progress-bar { background: #d4dbcc; }
+.practice-goal progress::-webkit-progress-value { background: #316a53; }
+.practice-metrics { display: grid; grid-template-columns: repeat(4, 1fr); }
+.practice-metrics > div { padding-left: 15px; border-left: 1px solid #c4cec1; }
+.practice-metrics dd { margin-top: 6px; font-size: clamp(23px, 2.5vw, 36px); }
+.dashboard main > header h2, .journal-heading h2 {
+  font: normal clamp(26px, 3vw, 40px)/1.15 Georgia, serif;
+  letter-spacing: -.035em;
+}
+.dashboard aside { width: 208px; overflow-y: auto; }
+.dashboard nav button { border-radius: 5px; }
+.dashboard nav .bg-indigo-600 { background: #254437; color: #d5f2de; }
+.dashboard main > header, .dashboard main > div { padding-inline: clamp(16px, 3vw, 48px); }
+.dashboard main > header { padding-block: 24px; }
+.dashboard button.bg-indigo-600, .practice-popup button.bg-indigo-600 {
+  background: #286347; border-radius: 5px; box-shadow: none;
+}
+.dashboard button.bg-indigo-600:hover, .practice-popup button.bg-indigo-600:hover { background: #327653; }
+.dashboard .rounded-2xl, .practice-popup .rounded-xl { border-radius: 7px; }
+.dashboard main > div { width: 100%; max-width: 1440px; margin-inline: auto; }
+.practice-popup { scrollbar-gutter: stable; }
+.journal-heading { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0 12px; }
+.journal-heading h2 { font-size: 25px; }
+.journal-heading time { font-size: 11px; color: #b4c1bb; }
+.practice-popup .practice-summary { display: block; padding: 14px 16px; margin-bottom: 12px; }
+.practice-popup .practice-goal { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.practice-popup .goal-count { font-size: 30px; }
+.practice-popup .goal-count small { font-size: 17px; }
+.practice-popup progress { grid-column: 1 / -1; margin: 7px 0 14px; }
+.practice-popup .practice-metrics > div { padding-left: 10px; }
+.practice-popup .practice-metrics > div:first-child { border: 0; padding: 0; }
+.practice-popup .practice-metrics dd { font-size: 22px; }
+button:focus-visible { outline: 2px solid #9cd4bb; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .dashboard .practice-summary { grid-template-columns: 1fr; gap: 18px; }
+  .dashboard { flex-direction: column; }
+  .dashboard aside { width: 100%; }
+  .dashboard aside > div:last-child, .dashboard aside > div > div:first-child { display: none; }
+  .dashboard nav { display: flex; overflow-x: auto; gap: 4px; }
+  .dashboard nav button { width: auto; white-space: nowrap; margin: 0; }
+}

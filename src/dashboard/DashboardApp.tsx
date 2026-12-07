@@ -1,3 +1,4 @@
+import { PracticeSummary } from '../components/PracticeSummary';
 import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
@@ -233,7 +234,7 @@ export const DashboardApp: React.FC = () => {
   });
 
   return (
-    <div className="flex h-screen bg-[#0d131f] text-slate-100 font-sans overflow-hidden">
+    <div className="dashboard flex h-screen bg-[#0d131f] text-slate-100 font-sans overflow-hidden">
       {/* 1. Left Navigation Sidebar */}
       <aside className="w-64 bg-[#111827] border-r border-[#1f293d] flex flex-col justify-between shrink-0">
         <div>
@@ -245,7 +246,7 @@ export const DashboardApp: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-base font-bold text-white tracking-tight">KodeHub</h1>
-                <p className="text-[11px] text-slate-400">Learning Progress Tracker</p>
+                <p className="text-[11px] text-slate-400">KodeKloud Engineer</p>
               </div>
             </div>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="Extension Active" />
@@ -358,13 +359,7 @@ export const DashboardApp: React.FC = () => {
             <span className="text-[11px] text-slate-400">Max: {streakInfo.longestStreak}d</span>
           </div>
 
-          <button
-            onClick={() => setIsLogModalOpen(true)}
-            className="w-full flex items-center justify-center gap-2 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Log Learning</span>
-          </button>
+
         </div>
       </aside>
 
@@ -374,7 +369,7 @@ export const DashboardApp: React.FC = () => {
         <header className="px-8 py-5 border-b border-[#1f293d] flex items-center justify-between bg-[#0d131f]/90 backdrop-blur sticky top-0 z-20">
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">
-              {activeTab === 'overview' && 'Personal Learning Dashboard'}
+              {activeTab === 'overview' && 'Practice journal'}
               {activeTab === 'log' && 'Learning Activity Log'}
               {activeTab === 'analytics' && 'Learning Analytics & Trends'}
               {activeTab === 'courses' && 'Active Courses & Certifications'}
@@ -391,7 +386,7 @@ export const DashboardApp: React.FC = () => {
               className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md transition"
             >
               <Plus className="w-4 h-4" />
-              <span>Quick Log</span>
+              <span>Log activity</span>
             </button>
           </div>
         </header>
@@ -423,91 +418,10 @@ export const DashboardApp: React.FC = () => {
           {/* ===================== TAB 1: OVERVIEW ===================== */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              {/* Top 4 Stat Cards */}
-              <div className="grid grid-cols-4 gap-4">
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-400 font-medium">Tasks Completed Today</span>
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-                      <Code2 className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-3xl font-bold text-white mt-2 tracking-tight">
-                    {dailyStats.tasksCompleted}
-                  </div>
-                  <div className="text-xs text-indigo-300 mt-1">
-                    {dailyStats.questionsSolved > 0 ? `+ ${dailyStats.questionsSolved} questions · ` : ''}Goal: {dailyStats.dailyGoal} ({dailyStats.progressPercent}%)
-                  </div>
-                </div>
-
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-400 font-medium">Labs Completed Today</span>
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-                      <FlaskConical className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-3xl font-bold text-white mt-2 tracking-tight">
-                    {dailyStats.labsCompleted}
-                  </div>
-                  <div className="text-xs text-slate-400 mt-1">Target: {goals.dailyLabs} labs</div>
-                </div>
-
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-400 font-medium">Lessons Completed</span>
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-                      <BookOpen className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-3xl font-bold text-white mt-2 tracking-tight">
-                    {dailyStats.lessonsCompleted}
-                  </div>
-                  <div className="text-xs text-slate-400 mt-1">Target: {goals.dailyLessons} topics</div>
-                </div>
-
-                <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-400 font-medium">Learning Time Today</span>
-                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="text-3xl font-bold text-white mt-2 tracking-tight">
-                    {formatDuration(dailyStats.learningTimeMinutes)}
-                  </div>
-                  <div className="text-xs text-slate-400 mt-1">Target: {goals.dailyLearningMinutes}m</div>
-                </div>
-              </div>
-
-              {/* Goal Progress Banner */}
-              <div className="bg-[#161f30] border border-[#233047] rounded-2xl p-5 shadow-sm flex items-center justify-between gap-6">
-                <div className="flex-1">
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-semibold text-white">Daily Question Target Progress</span>
-                    <span className="text-slate-400 font-medium">
-                      {dailyStats.questionsSolved} of {dailyStats.dailyGoal} questions completed
-                    </span>
-                  </div>
-                  <div className="h-2.5 w-full bg-[#1f2b42] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#818cf8] rounded-full transition-all duration-700"
-                      style={{ width: `${dailyStats.progressPercent}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className="text-2xl font-bold text-indigo-300">{dailyStats.progressPercent}%</div>
-                  <div className="text-xs text-slate-400">
-                    {dailyStats.remainingQuestions > 0
-                      ? `${dailyStats.remainingQuestions} more to reach target`
-                      : 'Daily Target Met! 🔥'}
-                  </div>
-                </div>
-              </div>
+              <PracticeSummary stats={dailyStats} />
 
               {/* Grid: Left = Timer & Weekly Chart, Right = Recent Activity */}
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid lg:grid-cols-2 gap-6">
                 <div className="space-y-6">
                   {/* Study Timer */}
                   <StudyTimer courses={courses} onSessionLogged={loadAllData} />
@@ -544,8 +458,7 @@ export const DashboardApp: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-4">
                       <div>
-                        <h4 className="text-sm font-semibold text-white">Recent Learning Activities</h4>
-                        <p className="text-xs text-slate-400">Latest manual activity entries</p>
+                        <h4 className="text-sm font-semibold text-white">Recent practice</h4>
                       </div>
                       <button
                         onClick={() => setActiveTab('log')}
@@ -600,7 +513,6 @@ export const DashboardApp: React.FC = () => {
 
                   <div className="pt-4 border-t border-[#1f293d] flex items-center justify-between text-xs text-slate-400">
                     <span>Total {activities.length} logged activities</span>
-                    <span className="text-slate-500 font-mono text-[11px]">Real Data Mode</span>
                   </div>
                 </div>
               </div>

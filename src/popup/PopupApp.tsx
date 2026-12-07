@@ -1,9 +1,6 @@
+import { PracticeSummary } from '../components/PracticeSummary';
 import React, { useEffect, useState } from 'react';
 import {
-  CheckSquare,
-  FlaskConical,
-  BookOpen,
-  Clock,
   Plus,
   ExternalLink,
   Flame,
@@ -27,7 +24,7 @@ import {
 import { StorageService } from '../services/storage.service';
 import { calculateDailyStats, calculateWeeklyActivity } from '../utils/analyticsCalculator';
 import { calculateStreak } from '../utils/streakCalculator';
-import { getGreeting, formatHeaderDate, formatDuration } from '../utils/dateUtils';
+import { formatHeaderDate, formatDuration } from '../utils/dateUtils';
 import { ActivityLogModal } from '../components/ActivityLogModal';
 
 export const PopupApp: React.FC = () => {
@@ -387,7 +384,7 @@ export const PopupApp: React.FC = () => {
   }
 
   return (
-    <div className="w-[380px] max-h-[580px] overflow-y-auto bg-[#0d131f] text-slate-100 p-3.5 font-sans select-none antialiased">
+    <div className="practice-popup w-[390px] max-h-[580px] overflow-y-auto bg-[#0d131f] text-slate-100 p-3.5 font-sans select-none antialiased">
       {/* 1. Header Bar */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
@@ -396,7 +393,7 @@ export const PopupApp: React.FC = () => {
           </div>
           <div>
             <div className="text-xs font-bold text-white tracking-tight leading-none">KodeHub</div>
-            <div className="text-[10px] text-slate-400 font-medium">Learning dashboard</div>
+            <div className="text-[10px] text-slate-400 font-medium">KodeKloud Engineer</div>
           </div>
         </div>
 
@@ -443,6 +440,70 @@ export const PopupApp: React.FC = () => {
                 : 'Waiting Data'}
             </span>
           </div>
+        </div>
+      </div>
+
+      <header className="journal-heading">
+        <h2>Today’s practice</h2><time>{formatHeaderDate(now)}</time>
+      </header>
+      <PracticeSummary stats={dailyStats} />
+
+      {/* 5. Weekly Activity Card */}
+      <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 mb-3 shadow-sm">
+        <div className="flex items-center justify-between text-xs mb-2">
+          <span className="font-semibold text-white">Weekly activity</span>
+          <span className="text-[10px] text-slate-400">Last 7 days</span>
+        </div>
+
+        <div className="h-20 flex items-end justify-between gap-1 pt-2">
+          {weeklyData.map((d, index) => {
+            const count = d.tasks + d.questions || d.totalActivities || 0;
+            const barHeight = count > 0 ? Math.min(100, Math.max(14, Math.round((count / maxWeeklyCount) * 100))) : 4;
+            const isToday = index === 6;
+
+            return (
+              <div key={d.dateStr} className="flex-1 flex flex-col items-center gap-1 group">
+                <div
+                  className="w-full relative flex items-end justify-center rounded-sm"
+                  style={{ height: '56px' }}
+                >
+                  <div
+                    className={`w-full rounded-sm transition-all duration-300 ${
+                      count > 0
+                        ? isToday
+                          ? 'bg-[#818cf8]'
+                          : 'bg-[#6366f1]/80 hover:bg-[#818cf8]'
+                        : 'bg-[#1f2b42]'
+                    }`}
+                    style={{ height: `${barHeight}%` }}
+                  />
+                  {count > 0 && (
+                    <span className="absolute -top-4 text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition whitespace-nowrap bg-slate-900/90 px-1 rounded pointer-events-none z-10">
+                      {count}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[9px] ${
+                    isToday ? 'text-indigo-400 font-bold' : 'text-slate-400'
+                  }`}
+                >
+                  {d.dayLetter}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 6. Streak Bar */}
+      <div className="bg-[#161f30] border border-[#233047] rounded-xl px-3 py-2 flex items-center justify-between text-xs mb-3 shadow-sm">
+        <div className="flex items-center gap-1.5 font-medium text-slate-200">
+          <Flame className="w-4 h-4 text-amber-500 fill-amber-500 animate-pulse" />
+          <span>{streakInfo.currentStreak}-day streak</span>
+        </div>
+        <div className="text-[10px] text-slate-400">
+          Longest: {streakInfo.longestStreak} days
         </div>
       </div>
 
@@ -505,149 +566,11 @@ export const PopupApp: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Greeting Section */}
-      <div className="mb-3">
-        <h2 className="text-lg font-bold text-white tracking-tight leading-snug">{getGreeting(now)}</h2>
-        <p className="text-[11px] text-slate-400">{formatHeaderDate(now)}</p>
-      </div>
-
-      {/* 3. 2x2 Stat Cards Grid */}
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        {/* Card 1: Tasks Completed (Verified from Platform) */}
-        <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 shadow-sm hover:border-[#2f405e] transition">
-          <div className="text-indigo-300 flex items-center justify-between">
-            <CheckSquare className="w-3.5 h-3.5 text-indigo-300/90" />
-            <span className="text-[10px] text-slate-400 font-medium">Verified</span>
-          </div>
-          <div className="text-2xl font-bold text-white mt-1 tracking-tight">
-            {dailyStats.tasksCompleted}
-          </div>
-          <div className="text-[11px] text-slate-400">Tasks completed today</div>
-        </div>
-
-        {/* Card 2: Labs Completed */}
-        <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 shadow-sm hover:border-[#2f405e] transition">
-          <div className="text-indigo-300">
-            <FlaskConical className="w-3.5 h-3.5 text-indigo-300/90" />
-          </div>
-          <div className="text-2xl font-bold text-white mt-1 tracking-tight">
-            {dailyStats.labsCompleted}
-          </div>
-          <div className="text-[11px] text-slate-400">Labs completed</div>
-        </div>
-
-        {/* Card 3: Lessons Completed */}
-        <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 shadow-sm hover:border-[#2f405e] transition">
-          <div className="text-indigo-300">
-            <BookOpen className="w-3.5 h-3.5 text-indigo-300/90" />
-          </div>
-          <div className="text-2xl font-bold text-white mt-1 tracking-tight">
-            {dailyStats.lessonsCompleted}
-          </div>
-          <div className="text-[11px] text-slate-400">Lessons completed</div>
-        </div>
-
-        {/* Card 4: Learning Time */}
-        <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 shadow-sm hover:border-[#2f405e] transition">
-          <div className="text-indigo-300">
-            <Clock className="w-3.5 h-3.5 text-indigo-300/90" />
-          </div>
-          <div className="text-2xl font-bold text-white mt-1 tracking-tight">
-            {formatDuration(dailyStats.learningTimeMinutes)}
-          </div>
-          <div className="text-[11px] text-slate-400">Learning time</div>
-        </div>
-      </div>
-
-      {/* 4. Daily Learning Goal Card */}
-      <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 mb-3 shadow-sm">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-white">Daily target goal</span>
-          <span className="text-slate-400 font-medium">
-            {dailyStats.tasksCompleted} / {dailyStats.dailyGoal}
-          </span>
-        </div>
-
-        {/* Goal Progress Bar */}
-        <div className="h-2 w-full bg-[#1f2b42] rounded-full my-2 overflow-hidden">
-          <div
-            className="h-full bg-[#818cf8] rounded-full transition-all duration-700 ease-out"
-            style={{ width: `${dailyStats.progressPercent}%` }}
-          />
-        </div>
-
-        <div className="text-[10px] text-slate-400">
-          {dailyStats.progressPercent}% completed ·{' '}
-          {dailyStats.remainingTasks > 0
-            ? `${dailyStats.remainingTasks} more to go`
-            : 'Goal achieved! 🎉'}
-        </div>
-      </div>
-
-      {/* 5. Weekly Activity Card */}
-      <div className="bg-[#161f30] border border-[#233047] rounded-xl p-3 mb-3 shadow-sm">
-        <div className="flex items-center justify-between text-xs mb-2">
-          <span className="font-semibold text-white">Weekly activity</span>
-          <span className="text-[10px] text-slate-400">Last 7 days</span>
-        </div>
-
-        <div className="h-20 flex items-end justify-between gap-1 pt-2">
-          {weeklyData.map((d, index) => {
-            const count = d.tasks + d.questions || d.totalActivities || 0;
-            const barHeight = count > 0 ? Math.min(100, Math.max(14, Math.round((count / maxWeeklyCount) * 100))) : 4;
-            const isToday = index === 6;
-
-            return (
-              <div key={d.dateStr} className="flex-1 flex flex-col items-center gap-1 group">
-                <div
-                  className="w-full relative flex items-end justify-center rounded-sm"
-                  style={{ height: '56px' }}
-                >
-                  <div
-                    className={`w-full rounded-sm transition-all duration-300 ${
-                      count > 0
-                        ? isToday
-                          ? 'bg-[#818cf8]'
-                          : 'bg-[#6366f1]/80 hover:bg-[#818cf8]'
-                        : 'bg-[#1f2b42]'
-                    }`}
-                    style={{ height: `${barHeight}%` }}
-                  />
-                  {count > 0 && (
-                    <span className="absolute -top-4 text-[9px] text-slate-300 opacity-0 group-hover:opacity-100 transition whitespace-nowrap bg-slate-900/90 px-1 rounded pointer-events-none z-10">
-                      {count}
-                    </span>
-                  )}
-                </div>
-                <span
-                  className={`text-[9px] ${
-                    isToday ? 'text-indigo-400 font-bold' : 'text-slate-400'
-                  }`}
-                >
-                  {d.dayLetter}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 6. Streak Bar */}
-      <div className="bg-[#161f30] border border-[#233047] rounded-xl px-3 py-2 flex items-center justify-between text-xs mb-3 shadow-sm">
-        <div className="flex items-center gap-1.5 font-medium text-slate-200">
-          <Flame className="w-4 h-4 text-amber-500 fill-amber-500 animate-pulse" />
-          <span>{streakInfo.currentStreak}-day streak</span>
-        </div>
-        <div className="text-[10px] text-slate-400">
-          Longest: {streakInfo.longestStreak} days
-        </div>
-      </div>
-
       {/* 7. Action Footer */}
       <div className="flex items-center gap-2 pt-1 border-t border-[#1e2a3f]">
         <button
           onClick={() => setIsLogModalOpen(true)}
-          className="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-98 shadow-sm"
+          className="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition active:scale-98 shadow-sm"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Log Activity</span>
@@ -658,7 +581,7 @@ export const PopupApp: React.FC = () => {
           className="bg-[#161f30] hover:bg-[#1f2a3f] text-slate-300 hover:text-white p-2 rounded-xl border border-[#233047] transition flex items-center justify-center"
           title="Open Full Analytics Dashboard"
         >
-          <ExternalLink className="w-4 h-4" />
+          <span className="text-xs">Dashboard</span><ExternalLink className="ml-2 w-4 h-4" />
         </button>
       </div>
 
