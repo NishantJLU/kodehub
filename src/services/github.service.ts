@@ -327,8 +327,7 @@ export function generateReadmeMarkdown(
 
   return `# 🚀 KodeHub — My KodeKloud Learning Journey
 
-> **Track Your Learning. Measure Your Progress.**  
-> Automatically synchronized from [KodeKloud Engineer](https://engineer.kodekloud.com) using [KodeHub](https://github.com/NishantJLU/kodehub).
+This journal records KodeKloud Engineer practice using KodeHub. Open the **Completed** tab in KodeKloud Engineer to let the extension read practice names and completion dates. The **Overall Progress** section reports task counts for tracked courses. [KodeHub sync guide](https://github.com/NishantJLU/kodehub#sync-completed-practices)
 
 ---
 

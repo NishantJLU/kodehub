@@ -48,6 +48,14 @@ Local tracking works without a GitHub account. To publish, open **Dashboard → 
 
 Select the destination under **Target Progress Repository**. Use **Push to GitHub Now** for a manual update, or enable **Automatic GitHub Push** to publish after local syncs. KodeHub stores the token in the extension’s local browser storage. [Example progress repository](https://github.com/NishantJLU/kodekloud-progress)
 
+## Sync completed practices
+
+1. Sign in to KodeKloud Engineer and open **Active Practice → Completed**. KodeHub reads the practice names and displayed completion dates from that tab.
+2. Open **Dashboard → Completed Practices** to see how many practices the last scan found, how many were new, and which entries are **Published** or **Pending**.
+3. With **Automatic GitHub Push** enabled, newly found practices are published to your linked repository. If automatic push is off, choose **Push to GitHub**. If a push fails, check the displayed error and choose **Retry GitHub sync**.
+
+GitHub lists these records under **Completed practices**, above the active-track task totals. Repeat scans preserve existing records and merge entries by practice name and completion date. Use the dashboard’s **Published** status to confirm that KodeHub verified the push. [Example completed practices](https://github.com/NishantJLU/kodekloud-progress#completed-practices)
+
 ## Development
 
 The popup and dashboard use React and TypeScript. A Manifest V3 content script reads the practice page, and the background worker compares snapshots, updates the badge, and coordinates GitHub pushes.

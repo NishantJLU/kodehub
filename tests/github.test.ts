@@ -275,7 +275,7 @@ describe('KodeHub GitHub Integration & Repository Layout Suite', () => {
     const readme = generateReadmeMarkdown(tracks, activities, goals, '2026-11-15T10:00:00.000Z');
 
     expect(readme).toContain('# 🚀 KodeHub — My KodeKloud Learning Journey');
-    expect(readme).toContain('> **Track Your Learning. Measure Your Progress.**');
+    expect(readme).toContain("https://github.com/NishantJLU/kodehub#sync-completed-practices");
     expect(readme).toContain('Overall Progress');
     expect(readme).toContain('./Courses/100-Days-of-MLOps/');
     expect(readme).toContain('./Courses/100-Days-of-DevOps/');
