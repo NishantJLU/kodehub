@@ -1,6 +1,6 @@
 {
   "name": "kodehub",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "KodeHub - Track Your Learning. Measure Your Progress. Chrome Extension for KodeKloud learners.",
   "type": "module",
   "scripts": {
