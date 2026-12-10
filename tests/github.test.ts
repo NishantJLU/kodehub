@@ -8,7 +8,7 @@ import {
   generateReadmeMarkdown,
   GitHubService,
 } from '../src/services/github.service';
-import { StorageService } from '../src/services/storage.service';
+import { StorageService, getStorageItem, setStorageItem } from '../src/services/storage.service';
 import { toBase64, fromBase64 } from '../src/utils/base64';
 import {
   TrackProgress,
@@ -490,6 +490,7 @@ describe('KodeHub GitHub Integration & Repository Layout Suite', () => {
   it('creates complete LeetHub-inspired file structure during synchronization', async () => {
     const originalFetch = global.fetch;
     const committedFiles: Record<string, string> = {};
+    let rejectReadme = true;
 
     global.fetch = (async (url: any, options: any) => {
       const urlStr = String(url);
@@ -515,6 +516,9 @@ describe('KodeHub GitHub Integration & Repository Layout Suite', () => {
       if (options?.method === 'PUT') {
         const payload = JSON.parse(options.body);
         const filePath = urlStr.split('/contents/')[1] || '';
+        if (filePath === 'README.md' && rejectReadme) {
+          return new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 });
+        }
         committedFiles[decodeURIComponent(filePath)] = fromBase64(payload.content);
         return new Response(
           JSON.stringify({
@@ -589,10 +593,21 @@ describe('KodeHub GitHub Integration & Repository Layout Suite', () => {
         weeklyLabs: 10,
       };
 
+      const receiptKey = 'completedPracticeReceipt:NishantJLU/KodeKloud-Progress:main';
+      const completed = [{ title: 'Git (Level 1)', date: '2026-12-05' }];
+      await setStorageItem('completedPractices', completed);
+      const failed = await GitHubService.syncProgressToGitHub(config, tracks, activities, goals);
+      expect(failed.success).toBe(false);
+      expect(failed.error).toContain('README.md');
+      expect(await getStorageItem(receiptKey, null)).toBeNull();
+
+      rejectReadme = false;
       const syncResult = await GitHubService.syncProgressToGitHub(config, tracks, activities, goals);
 
       expect(syncResult.success).toBe(true);
       expect(syncResult.commitsCreated).toBeGreaterThan(0);
+      expect(await getStorageItem(receiptKey, null)).toMatchObject({ practices: completed });
+      expect(committedFiles['README.md']).toContain('| Git (Level 1) | 2026-12-05 |');
 
       // Verify Root Files
       expect(committedFiles).toHaveProperty('README.md');
@@ -620,6 +635,8 @@ describe('KodeHub GitHub Integration & Repository Layout Suite', () => {
       expect(committedFiles).toHaveProperty('Analytics/weekly-summary.json');
       expect(committedFiles).toHaveProperty('Analytics/monthly-summary.json');
     } finally {
+      await setStorageItem('completedPractices', []);
+      await setStorageItem('completedPracticeReceipt:NishantJLU/KodeKloud-Progress:main', null);
       global.fetch = originalFetch;
     }
   });

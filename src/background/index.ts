@@ -320,6 +320,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
         typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.date));
       const merged = mergeCompletedPractices(previous, observed);
       const changed = JSON.stringify(previous) !== JSON.stringify(merged);
+      if (observed.length) {
+        await setStorageItem('completedPracticeScan', {
+          found: mergeCompletedPractices(observed).length,
+          added: merged.length - previous.length,
+        });
+      }
       if (changed) await setStorageItem('completedPractices', merged);
       const config = await StorageService.getGitHubConfig();
       if (changed || config?.lastSyncStatus === 'failed') {

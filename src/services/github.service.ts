@@ -1,5 +1,5 @@
-import { completedPracticeMarkdown, type CompletedPractice } from '../utils/completedPractices';
-import { getStorageItem } from './storage.service';
+import { completedPracticeMarkdown, type CompletedPractice, type CompletedPracticeReceipt } from '../utils/completedPractices';
+import { getStorageItem, setStorageItem } from './storage.service';
 // KodeHub GitHub Integration Service
 // Synchronizes KodeKloud learning progress into a dedicated LeetHub-inspired GitHub repository
 // Structure: Courses/{Course-Name}/... and Analytics/...
@@ -1171,6 +1171,8 @@ export const GitHubService = {
     let commitsCreated = 0;
     let latestCommitSha: string | undefined;
     let latestCommitUrl: string | undefined;
+    let readmeCommitUrl: string | undefined;
+    const failedFiles: string[] = [];
 
     for (const item of filesToSync) {
       try {
@@ -1191,23 +1193,38 @@ export const GitHubService = {
           commitsCreated++;
           if (result.commitSha) latestCommitSha = result.commitSha;
           if (result.commitUrl) latestCommitUrl = result.commitUrl;
+          if (item.path === 'README.md') readmeCommitUrl = result.commitUrl;
+        } else {
+          failedFiles.push(item.path);
         }
       } catch (fileErr: any) {
+        failedFiles.push(item.path);
         console.warn(`[KodeHub GitHub] Error syncing ${item.path}:`, fileErr);
       }
     }
 
+    if (observedPractices.length && !failedFiles.some((path) =>
+      path === 'README.md' || path === 'COMPLETED-PRACTICES.md')) {
+      const receiptKey = `completedPracticeReceipt:${owner}/${repo}:${branch}`;
+      await setStorageItem(receiptKey, {
+        practices: observedPractices,
+        commitUrl: readmeCommitUrl ?? (await getStorageItem<CompletedPracticeReceipt | null>(receiptKey, null))?.commitUrl,
+      });
+    }
+
     const rateLimit = await this.getRateLimit(config.token).catch(() => undefined);
 
-    const message =
+    const error = failedFiles.length ? `GitHub could not update ${failedFiles.join(', ')}.` : undefined;
+    const message = error ?? (
       commitsCreated > 0
         ? `Successfully pushed ${commitsCreated} file update(s) to ${config.selectedRepo.full_name}`
         : filesSkipped.length > 0
         ? `Repository is already up to date (${filesSkipped.length} files identical)`
-        : 'No files to update';
+        : 'No files to update');
 
     return {
-      success: true,
+      success: failedFiles.length === 0,
+      error,
       message,
       commitsCreated,
       filesUpdated,
