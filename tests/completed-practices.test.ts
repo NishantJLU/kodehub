@@ -13,7 +13,7 @@ it('reads dated Revisit cards without counting hidden or neighboring practice ca
   ] as const) {
     const action = { textContent: label, getClientRects: () => visible ? [1] : [] };
     controls.push({ ...action, parentElement: {
-      innerText: text, parentElement: body, querySelectorAll: () => [action],
+      innerText: text, parentElement: body, contains: () => false,
     } });
   }
   expect(readCompletedPractices({ body, querySelectorAll: () => controls } as unknown as Document))

@@ -44,16 +44,18 @@ try {
   const dashboard = await browser.newPage();
   const extensionId = new URL(worker.url()).hostname;
   await dashboard.goto(`chrome-extension://${extensionId}/dashboard.html?tab=completed`);
-  await dashboard.getByText('1 of 1 published', { exact: false }).waitFor();
+  await dashboard.getByText('3 of 3 published', { exact: false }).waitFor();
   await practice.evaluate(() => {
     const template = document.querySelector('#new-practice');
     template.parentElement.append(template.content.cloneNode(true));
   });
-  await dashboard.getByText('2 of 2 published', { exact: false }).waitFor();
+  await dashboard.getByText('4 of 4 published', { exact: false }).waitFor();
   const readme = Buffer.from(files.get('README.md'), 'base64').toString('utf8');
   assert.match(readme, /### Completed practices/);
   assert.match(readme, /\| Linux \(Level 4\) \| 2026-12-10 \|/);
   assert.equal(readme.match(/\| Git \(Level 1\) \| 2026-12-05 \|/g)?.length, 1);
+  assert.match(readme, /\| 100 Days of Cloud \(AWS\) \| 2026-12-09 \|/);
+  assert.match(readme, /\| AI \(Level 1\) \| 2026-12-02 \|/);
   console.log('Completed-tab browser test passed.');
 } finally {
   await browser.close();

@@ -520,11 +520,15 @@ export async function extractPlatformSnapshotWithRetry(
  */
 export function readCompletedPractices(root: Document): CompletedPractice[] {
   const practices: CompletedPractice[] = [];
-  for (const action of root.querySelectorAll<HTMLElement>('button, a, [role="button"]')) {
-    if (action.textContent?.trim() !== 'Revisit' || !action.getClientRects().length) continue;
-    for (let card = action.parentElement; card && card !== root.body; card = card.parentElement) {
-      if (Array.from(card.querySelectorAll('button, a, [role="button"]'))
-            .filter((control) => control.textContent?.trim() === 'Revisit').length > 1) break;
+  // Some practice cards put Revisit in a plain span or wrap the entire
+  // card in a button. Start at the visible label, not the outer control.
+  const labels = Array.from(root.querySelectorAll<HTMLElement>('button, a, [role="button"], span, div, p'))
+    .filter((element) => element.textContent?.trim() === 'Revisit' &&
+      !Array.from(element.children ?? []).some((child) => child.textContent?.trim() === 'Revisit') &&
+      element.getClientRects().length);
+  for (const label of labels) {
+    for (let card = label.parentElement; card && card !== root.body; card = card.parentElement) {
+      if (labels.some((other) => other !== label && card.contains(other))) break;
       const lines = card.innerText.split(/\n/).map((line) => line.trim()).filter(Boolean);
       const dateIndex = lines.findIndex((line) => /^\d{4}-\d{2}-\d{2}$/.test(line));
       if (dateIndex < 1) continue;
@@ -564,7 +568,11 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
         clearTimeout(timer);
         timer = setTimeout(scan, 300);
       });
-      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      observer.observe(document.body, {
+        childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['class', 'hidden', 'style', 'aria-selected'],
+      });
+      window.addEventListener('focus', scan);
       scan();
     }
 
