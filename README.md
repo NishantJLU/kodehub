@@ -4,7 +4,13 @@ KodeHub is a practice journal for KodeKloud Engineer, built for Chrome and Brave
 
 ![KodeHub practice journal showing the daily goal, session timer, recent practice and weekly activity](assets/screenshots/full-dashboard.png)
 
-## Install from source
+## Install KodeHub
+
+Download the extension ZIP from the [latest release](https://github.com/NishantJLU/kodehub/releases/latest) and extract it. In `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder containing `manifest.json`.
+
+If you already use an unpacked copy, extract the new files into that same folder and click **Reload** on the existing KodeHub entry to keep your local journal and settings.
+
+### Build from source
 
 With Git, Node.js 20 or later, and npm installed, run:
 
@@ -51,6 +57,8 @@ npm test         # Run the Vitest suite
 npm run build    # Type-check and build the unpacked extension in dist/
 npm run package  # Build and create a versioned extension ZIP
 ```
+
+To test the built extension in Chromium, run `npx playwright install chromium`, `npm run build`, and `npm run test:browser`. The test uses a sanitized Completed-tab fixture and a mocked GitHub API.
 
 The [content script](src/content/kodekloud.ts), [sync comparison](src/services/sync.service.ts), and [daily statistics](src/utils/analyticsCalculator.ts) are the starting points for changes to progress tracking.
 

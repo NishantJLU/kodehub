@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KodeHub - Learning Progress Tracker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Track your learning, measure your progress. Daily stats, streaks, labs, and question tracker for KodeKloud learners.",
   "action": {
     "default_popup": "popup.html",

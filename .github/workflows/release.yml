@@ -30,6 +30,11 @@ jobs:
       - name: Build and package extension
         run: npm run package
 
+      - name: Test the packaged extension in Chromium
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
