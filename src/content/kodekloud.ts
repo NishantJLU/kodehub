@@ -1,3 +1,4 @@
+import { mergeCompletedPractices, type CompletedPractice } from '../utils/completedPractices';
 // KodeHub Content Script for KodeKloud Engineer
 // Extracts visible learning progress dynamically upon user request
 // Completely self-contained classic script (no external module imports or exports)
@@ -517,6 +518,29 @@ export async function extractPlatformSnapshotWithRetry(
 /**
  * Listens for synchronization extraction requests from popup or background worker.
  */
+export function readCompletedPractices(root: Document): CompletedPractice[] {
+  const practices: CompletedPractice[] = [];
+  for (const action of root.querySelectorAll<HTMLElement>('button, a, [role="button"]')) {
+    if (action.textContent?.trim() !== 'Revisit' || !action.getClientRects().length) continue;
+    for (let card = action.parentElement; card && card !== root.body; card = card.parentElement) {
+      if (Array.from(card.querySelectorAll('button, a, [role="button"]'))
+            .filter((control) => control.textContent?.trim() === 'Revisit').length > 1) break;
+      const lines = card.innerText.split(/\n/).map((line) => line.trim()).filter(Boolean);
+      const dateIndex = lines.findIndex((line) => /^\d{4}-\d{2}-\d{2}$/.test(line));
+      if (dateIndex < 1) continue;
+      const title = lines[dateIndex - 1];
+      const level = lines[dateIndex - 2];
+      if (title === 'Revisit' || !/^[\p{L}\p{N} .()+&/-]{1,120}$/u.test(title)) continue;
+      practices.push({
+        title: /^Level \d+$/i.test(level ?? '') ? `${title} (${level})` : title,
+        date: lines[dateIndex],
+      });
+      break;
+    }
+  }
+  return mergeCompletedPractices(practices);
+}
+
 const globalScope: any = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null);
 const currentUrl = typeof window !== 'undefined' && window.location ? window.location.href : '';
 
@@ -524,6 +548,26 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
   globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED = true;
 
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    if (location.origin === 'https://engineer.kodekloud.com') {
+      let lastSent = '';
+      let timer: ReturnType<typeof setTimeout>;
+      const scan = () => {
+        if (!/^\/practice\/?$/.test(location.pathname)) return;
+        const practices = readCompletedPractices(document);
+        const signature = JSON.stringify(practices);
+        if (!practices.length || signature === lastSent) return;
+        lastSent = signature;
+        void chrome.runtime.sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices })
+          .catch(() => { if (lastSent === signature) lastSent = ''; });
+      };
+      const observer = new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(scan, 300);
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      scan();
+    }
+
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (request.type === 'PING') {
         sendResponse({

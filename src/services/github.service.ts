@@ -1,3 +1,5 @@
+import { completedPracticeMarkdown, type CompletedPractice } from '../utils/completedPractices';
+import { getStorageItem } from './storage.service';
 // KodeHub GitHub Integration Service
 // Synchronizes KodeKloud learning progress into a dedicated LeetHub-inspired GitHub repository
 // Structure: Courses/{Course-Name}/... and Analytics/...
@@ -936,10 +938,20 @@ export const GitHubService = {
       config.token, owner, repo, 'COMPLETED-PRACTICES.md', branch
     );
 
+    const observedPractices = await getStorageItem<CompletedPractice[]>('completedPractices', []);
+    const completedMarkdown = completedPracticeMarkdown(completedPractices.content ?? '', observedPractices);
+    if (completedMarkdown && completedMarkdown !== completedPractices.content) {
+      filesToSync.push({
+        path: 'COMPLETED-PRACTICES.md',
+        content: completedMarkdown,
+        message: 'KodeHub: Sync completed practices',
+      });
+    }
+
     // 1. Root README.md
     filesToSync.push({
       path: 'README.md',
-      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, completedPractices.content),
+      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, completedMarkdown),
       message: 'KodeHub: Update learning dashboard and course progress',
     });
 

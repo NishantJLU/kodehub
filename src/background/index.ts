@@ -1,3 +1,5 @@
+import { mergeCompletedPractices, type CompletedPractice } from '../utils/completedPractices';
+import { getStorageItem, setStorageItem } from '../services/storage.service';
 // KodeHub Background Service Worker (Manifest V3)
 import { TrackProgress, SyncResult, GitHubConfig } from '../types';
 import { StorageService } from '../services/storage.service';
@@ -301,9 +303,36 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged)
   });
 }
 
+let completedPracticeSync = Promise.resolve();
+
 // Extension Message Listener
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === 'SYNC_COMPLETED_PRACTICES') {
+    const url = _sender.url && new URL(_sender.url);
+    if (!url || url.origin !== 'https://engineer.kodekloud.com' ||
+        !/^\/practice\/?$/.test(url.pathname) || !Array.isArray(message.practices)) return false;
+
+    completedPracticeSync = completedPracticeSync.then(async () => {
+      const previous = await getStorageItem<CompletedPractice[]>('completedPractices', []);
+      const observed = message.practices.filter((entry: CompletedPractice) =>
+        entry && typeof entry.title === 'string' && /^[\p{L}\p{N} .()+&/-]{1,140}$/u.test(entry.title) &&
+        typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.date));
+      const merged = mergeCompletedPractices(previous, observed);
+      const changed = JSON.stringify(previous) !== JSON.stringify(merged);
+      if (changed) await setStorageItem('completedPractices', merged);
+      const config = await StorageService.getGitHubConfig();
+      if (changed || config?.lastSyncStatus === 'failed') {
+        await triggerGitHubAutoSync(await StorageService.getTracks(), 'completed-practices');
+      }
+      sendResponse({ status: 'ok' });
+    }).catch((error) => {
+      console.warn('[KodeHub] Completed practice sync failed:', error);
+      sendResponse({ status: 'error' });
+    });
+    return true;
+  }
+
   if (message.type === 'OPEN_DASHBOARD') {
     const url = chrome.runtime.getURL('dashboard.html');
     chrome.tabs.create({ url });
