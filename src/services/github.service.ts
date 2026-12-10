@@ -252,7 +252,8 @@ export function generateReadmeMarkdown(
   tracks: TrackProgress[],
   activities: DailyActivity[],
   goals: LearningGoals,
-  lastSyncedAt?: string
+  lastSyncedAt?: string,
+  completedPractices?: string
 ): string {
   const now = new Date();
   const streak = calculateStreak(activities, now);
@@ -329,7 +330,7 @@ export function generateReadmeMarkdown(
 
 ---
 
-### 📊 Overall Progress
+${completedPractices?.trim() ? `${completedPractices.trim()}\n\n---\n\n` : ''}### 📊 Overall Progress
 
 | Course | Completed | Total | Pending | Progress | Status |
 | :--- | :---: | :---: | :---: | :--- | :---: |
@@ -930,10 +931,15 @@ export const GitHubService = {
 
     const filesToSync: { path: string; content: string; message: string }[] = [];
 
+    // Keep manually recorded completions independent of the active practice snapshot.
+    const completedPractices = await this.getFileShaAndContent(
+      config.token, owner, repo, 'COMPLETED-PRACTICES.md', branch
+    );
+
     // 1. Root README.md
     filesToSync.push({
       path: 'README.md',
-      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso),
+      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, completedPractices.content),
       message: 'KodeHub: Update learning dashboard and course progress',
     });
 
