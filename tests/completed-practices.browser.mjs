@@ -155,9 +155,41 @@ try {
   });
   await waitFor(() => JSON.parse(files.get(mlopsPath) || '{}').completedTasks === 36);
   assert.equal((await readStorage('activities')).length, 0);
-  await practice.locator('#mlops-count').evaluate((element) => { element.textContent = '40'; });
+  await practice.locator('#start-task').evaluate((button) => {
+    button.addEventListener('click', () => {
+      button.textContent = 'In progress';
+      document.querySelector('#mlops-count').textContent = '37';
+    });
+  });
+  await practice.locator('#start-task').click();
+  const scanWhileStarting = () => worker.evaluate(async () => {
+    const tab = (await chrome.tabs.query({ url: 'https://engineer.kodekloud.com/practice' }))[0];
+    return chrome.tabs.sendMessage(tab.id, { type: 'EXTRACT_PROGRESS' });
+  });
+  assert.equal((await scanWhileStarting()).tracks[0].completedTasks, 36);
+  // Give the debounced automatic scan time to run before simulating completion.
+  await practice.waitForTimeout(450);
+  assert.deepEqual(await readStorage('activities'), []);
+  assert.equal(commits, 4);
+  await practice.locator('#mlops-completed-counter').evaluate((counter) => { counter.hidden = true; });
+  assert.deepEqual((await scanWhileStarting()).tracks, []);
+  await practice.evaluate(() => window.dispatchEvent(new Event('focus')));
+  assert.deepEqual(await readStorage('activities'), []);
+  assert.equal(JSON.parse(files.get(mlopsPath)).completedTasks, 36);
+  assert.equal(commits, 4);
+
+  await practice.evaluate(() => {
+    document.querySelector('#mlops-completed-counter').hidden = false;
+    document.querySelector('#mlops-completed').textContent = '40';
+    document.querySelector('#mlops-count').textContent = '40';
+    document.querySelector('#mlops-pending').textContent = '60';
+  });
   await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 40);
-  await practice.locator('#mlops-count').evaluate((element) => { element.textContent = '42'; });
+  await practice.evaluate(() => {
+    document.querySelector('#mlops-completed').textContent = '42';
+    document.querySelector('#mlops-count').textContent = '42';
+    document.querySelector('#mlops-pending').textContent = '58';
+  });
   await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 42);
   const activities = await readStorage('activities');
   assert.deepEqual(activities.map((activity) => [activity.courseName, activity.quantity]), [["100 Days of MLOps", 2], ["100 Days of MLOps", 4]]);

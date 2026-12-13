@@ -183,7 +183,9 @@ export function isPageLoading(): boolean {
  * Extracts title, courseId, completed tasks, total tasks, pending tasks,
  * locked tasks, unlocked tasks, and compiles extraction diagnostics.
  */
-export function discoverVisibleTracksWithDiagnostics(): {
+export function discoverVisibleTracksWithDiagnostics(
+  { confirmedOnly = false }: { confirmedOnly?: boolean } = {},
+): {
   tracks: TrackProgress[];
   diagnostics: ExtractionDiagnostics;
 } {
@@ -210,7 +212,7 @@ export function discoverVisibleTracksWithDiagnostics(): {
 
   // STRATEGY 1: Structured Card DOM Analysis
   const candidates = Array.from(
-    document.querySelectorAll('div, section, article, [class*="card"], [class*="practice"]')
+    document.querySelectorAll('div, section, article, button, [role="button"], [class*="card"], [class*="practice"]')
   );
   elementsScanned = candidates.length;
 
@@ -234,15 +236,18 @@ export function discoverVisibleTracksWithDiagnostics(): {
       continue;
     }
 
-    const rawCompleted = parseInt(progressMatch[1], 10);
     const rawTotal = parseInt(progressMatch[2], 10);
 
-    // Extract sub-box metrics (Completed, Pending, Unlocked, Locked)
-    const pendingMatch = text.match(/(\d+)\s*Pending/i);
-    const unlockedMatch = text.match(/(\d+)\s*Unlocked/i);
-    const lockedMatch = text.match(/(\d+)\s*Locked/i);
+    // Read the counters below the ratio. The ratio can change while a task is being opened.
+    const metricsText = text.slice((progressMatch.index ?? 0) + progressMatch[0].length);
+    const completedMatch = metricsText.match(/(?:^|\s)(\d+)\s+Completed\b/i);
+    if (confirmedOnly && !completedMatch) continue;
 
-    const completed = rawCompleted;
+    const pendingMatch = metricsText.match(/(?:^|\s)(\d+)\s+Pending\b/i);
+    const unlockedMatch = metricsText.match(/(?:^|\s)(\d+)\s+Unlocked\b/i);
+    const lockedMatch = metricsText.match(/(?:^|\s)(\d+)\s+Locked\b/i);
+    const completed = parseInt(completedMatch?.[1] ?? progressMatch[1], 10);
+    if (confirmedOnly && completed > rawTotal) continue;
     const pending = pendingMatch ? parseInt(pendingMatch[1], 10) : Math.max(0, rawTotal - completed);
     const unlocked = unlockedMatch ? parseInt(unlockedMatch[1], 10) : undefined;
     const locked = lockedMatch ? parseInt(lockedMatch[1], 10) : undefined;
@@ -362,8 +367,8 @@ export function discoverVisibleTracksWithDiagnostics(): {
     }
   }
 
-  // STRATEGY 2: Line-by-Line Scanner Fallback (Discovers any remaining courses)
-  if (document.body) {
+  // The loose text fallback cannot confirm which card owns a completed count.
+  if (!confirmedOnly && document.body) {
     const fullText = document.body.innerText || document.body.textContent || '';
     const lines = fullText.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -490,7 +495,7 @@ export function extractStudentMetadata() {
  * Collect full platform snapshot with diagnostics.
  */
 export function getPlatformSnapshot(): ScrapedPlatformData {
-  const { tracks, diagnostics } = discoverVisibleTracksWithDiagnostics();
+  const { tracks, diagnostics } = discoverVisibleTracksWithDiagnostics({ confirmedOnly: true });
   const meta = extractStudentMetadata();
 
   return {
@@ -577,7 +582,7 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
         }
 
         if (isPageLoading() || !/Progress:\s*\d+/i.test(document.body.innerText)) return;
-        const { tracks, diagnostics } = discoverVisibleTracksWithDiagnostics();
+        const { tracks, diagnostics } = discoverVisibleTracksWithDiagnostics({ confirmedOnly: true });
         const trackSignature = JSON.stringify(tracks.map(({ lastSyncedAt, ...track }) => track));
         if (!tracks.length || trackSignature === lastSentTracks) return;
         lastSentTracks = trackSignature;
@@ -661,7 +666,7 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
             diagnostics: snapshot.diagnostics,
             message: hasTracks
               ? `Discovered ${snapshot.tracks.length} course(s)`
-              : 'No practice courses found on page',
+              : 'No confirmed course totals found on this page',
           });
         } catch (err: any) {
           sendResponse({
