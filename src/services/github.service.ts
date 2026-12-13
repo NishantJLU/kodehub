@@ -25,6 +25,7 @@ import { calculateProgressMetrics, isValidCourseTitle } from '../utils/progressC
 
 const GITHUB_API_BASE = 'https://api.github.com';
 const MAX_BRANCH_UPDATE_ATTEMPTS = 3;
+const BRANCH_RETRY_DELAY_MS = 250;
 
 class GitHubBranchConflict extends Error {}
 
@@ -1273,7 +1274,10 @@ export const GitHubService = {
 
     try {
       for (let attempt = 1; attempt <= MAX_BRANCH_UPDATE_ATTEMPTS; attempt++) {
-        const ref = await githubFetch(`/repos/${owner}/${repo}/git/ref/heads/${branchPath}`, config.token);
+        // The GET reference path differs from the PATCH path, so a push can leave
+        // the browser's cached branch tip pointing to the previous commit.
+        const refPath = `/repos/${owner}/${repo}/git/ref/heads/${branchPath}?sync=${crypto.randomUUID()}`;
+        const ref = await githubFetch(refPath, config.token, { cache: 'no-store' });
         const parent: string | undefined = ref.res.ok ? ref.data?.object?.sha : undefined;
         if (!parent && (attempt > 1 || ![404, 409].includes(ref.res.status))) {
           throw new Error(ref.data?.message || 'Could not read the GitHub branch');
@@ -1304,6 +1308,7 @@ export const GitHubService = {
           break;
         } catch (error) {
           if (!(error instanceof GitHubBranchConflict) || attempt === MAX_BRANCH_UPDATE_ATTEMPTS) throw error;
+          await new Promise((resolve) => setTimeout(resolve, BRANCH_RETRY_DELAY_MS * attempt));
         }
       }
     } catch (error) {

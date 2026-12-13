@@ -17,6 +17,9 @@ try {
   let commits = 0;
   let rejectFirstPush = true;
   let refConflicts = 0;
+  const branchReads = [];
+  const cachedRefs = new Map();
+  let pauseNextPatch;
   const pathsByCommit = [];
   const blobSha = (content) => createHash('sha1').update(`blob ${Buffer.byteLength(content)}\0${content}`).digest('hex');
   await browser.route('https://engineer.kodekloud.com/practice', (route) =>
@@ -30,7 +33,16 @@ try {
       'access-control-allow-headers': '*',
     } });
     const endpoint = new URL(request.url()).pathname;
-    if (endpoint.endsWith('/git/ref/heads/main')) return json({ object: { sha: head } });
+    if (endpoint.endsWith('/git/ref/heads/main')) {
+      branchReads.push(head);
+      // Serve a cached tip for repeated requests to the same branch-ref URL.
+      const sha = cachedRefs.get(request.url()) ?? head;
+      cachedRefs.set(request.url(), sha);
+      return route.fulfill({
+        json: { object: { sha } },
+        headers: { 'cache-control': 'public, max-age=60' },
+      });
+    }
     if (request.method() === 'GET' && endpoint.endsWith(`/git/commits/${head}`)) return json({ tree: { sha: head } });
     if (request.method() === 'GET' && endpoint.includes('/git/trees/')) {
       return json({ tree: [...files].map(([filePath, content]) => ({
@@ -60,6 +72,11 @@ try {
           '| Terraform (Level 1) | 2026-12-01 |', '',
         ].join('\n'));
         return json({ message: 'Update is not a fast forward' }, 422);
+      }
+      if (pauseNextPatch) {
+        const pause = pauseNextPatch;
+        pauseNextPatch = undefined;
+        await pause();
       }
       for (const { path: filePath, content } of staged) files.set(filePath, content);
       head = request.postDataJSON().sha;
@@ -106,6 +123,7 @@ try {
   await dashboard.getByText('4 of 4 published', { exact: false }).waitFor();
   assert.equal(commits, 2);
   assert.equal(refConflicts, 1);
+  assert.deepEqual(branchReads.slice(0, 2), ['initial', 'external-commit']);
   assert.equal(files.get('external-notes.md'), 'An unrelated file');
   assert.ok(pathsByCommit.every((paths) => paths.includes('README.md') && paths.includes('COMPLETED-PRACTICES.md')));
   const readme = files.get('README.md');
@@ -178,13 +196,33 @@ try {
   assert.equal(JSON.parse(files.get(mlopsPath)).completedTasks, 36);
   assert.equal(commits, 4);
 
+  let releasePatch;
+  const resumePatch = new Promise((resolve) => { releasePatch = resolve; });
+  let reachedPatch = false;
+  pauseNextPatch = async () => {
+    reachedPatch = true;
+    await resumePatch;
+  };
   await practice.evaluate(() => {
     document.querySelector('#mlops-completed-counter').hidden = false;
     document.querySelector('#mlops-completed').textContent = '40';
     document.querySelector('#mlops-count').textContent = '40';
     document.querySelector('#mlops-pending').textContent = '60';
   });
+  await waitFor(() => reachedPatch);
+  try {
+    // Focusing Active Practice again while the previous push is running must
+    // have no effect after that push publishes the same progress.
+    await practice.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await waitFor(async () => (await readStorage('lastSyncResult')).newActivitiesCount === 0);
+  } finally {
+    releasePatch();
+  }
   await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 40);
+  await waitFor(async () => (await readStorage('githubConfig')).lastSyncStatus === 'success');
+  await practice.waitForTimeout(450);
+  assert.equal(commits, 5);
+  assert.equal(branchReads.length, 6);
   await practice.evaluate(() => {
     document.querySelector('#mlops-completed').textContent = '42';
     document.querySelector('#mlops-count').textContent = '42';

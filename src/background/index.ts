@@ -203,12 +203,7 @@ export async function handleVerifiedSync(
     await updateBadge();
     console.log(`[KodeHub Background][${syncId}] LOCAL_SYNC_COMPLETED successfully:`, localSyncResult.message);
 
-    const config = await StorageService.getGitHubConfig();
-    const lastPush = config?.lastSyncAt;
-    if (config?.autoSync && (config.lastSyncStatus !== 'success' || !lastPush ||
-        tracks.some((track) => track.lastSyncedAt > lastPush))) {
-      void queueGitHubSync(true).catch((error) => console.warn('[KodeHub] Auto-sync failed:', error));
-    }
+    void queueGitHubSync('active-practice').catch((error) => console.warn('[KodeHub] Auto-sync failed:', error));
 
     return localSyncResult;
   } catch (err: any) {
@@ -233,25 +228,42 @@ export async function handleVerifiedSync(
 // All extension entry points publish through this worker. Read local data when
 // a job starts, so a queued push cannot replace progress with an older snapshot.
 let gitHubSyncQueue = Promise.resolve();
+type GitHubSyncTrigger = 'active-practice' | 'completed-practices' | 'solution' | 'manual';
 
-function queueGitHubSync(automatic: boolean): Promise<GitHubSyncResult | undefined> {
-  const job = gitHubSyncQueue.then(() => publishProgress(automatic));
+function queueGitHubSync(trigger: GitHubSyncTrigger): Promise<GitHubSyncResult | undefined> {
+  const job = gitHubSyncQueue.then(() => publishProgress(trigger));
   gitHubSyncQueue = job.then(() => undefined, () => undefined);
   return job;
 }
 
-async function publishProgress(automatic: boolean): Promise<GitHubSyncResult | undefined> {
+async function publishProgress(trigger: GitHubSyncTrigger): Promise<GitHubSyncResult | undefined> {
   const config = await StorageService.getGitHubConfig();
   const destination = getSolutionDestination(config);
-  if (!config?.token || !config.selectedRepo || !destination || (automatic && !config.autoSync)) return;
+  if (!config?.token || !config.selectedRepo || !destination || (trigger !== 'manual' && !config.autoSync)) return;
 
   const startedAt = new Date().toISOString();
+  const tracks = await StorageService.getTracks();
+  if (config.lastSyncStatus === 'success') {
+    const lastPush = config.lastSyncAt;
+    if (trigger === 'active-practice' && lastPush && tracks.every((track) => track.lastSyncedAt <= lastPush)) {
+      return;
+    }
+    if (trigger === 'completed-practices') {
+      const [practices, receipt] = await Promise.all([
+        getStorageItem<CompletedPractice[]>('completedPractices', []),
+        getStorageItem<CompletedPracticeReceipt | null>(
+          `completedPracticeReceipt:${destination.repo}:${destination.branch}`, null,
+        ),
+      ]);
+      const published = new Set(receipt?.practices.map(completedPracticeKey));
+      if (practices.every((practice) => published.has(completedPracticeKey(practice)))) return;
+    }
+  }
+
   await StorageService.saveGitHubConfig({ ...config, lastSyncStatus: 'syncing', lastSyncError: null });
   let result: GitHubSyncResult;
   try {
-    const [tracks, activities, goals] = await Promise.all([
-      StorageService.getTracks(), StorageService.getActivities(), StorageService.getGoals(),
-    ]);
+    const [activities, goals] = await Promise.all([StorageService.getActivities(), StorageService.getGoals()]);
     result = await GitHubService.syncProgressToGitHub(config, tracks, activities, goals);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'GitHub sync failed';
@@ -323,19 +335,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
         });
       }
       if (changed) await setStorageItem('completedPractices', merged);
-      const config = await StorageService.getGitHubConfig();
-      const repo = config?.selectedRepo;
-      if (config?.autoSync && config.token && repo) {
-        const branch = config.branch || repo.default_branch || 'main';
-        const receipt = await getStorageItem<CompletedPracticeReceipt | null>(
-          `completedPracticeReceipt:${repo.full_name}:${branch}`, null,
-        );
-        const published = new Set(receipt?.practices.map(completedPracticeKey));
-        if (config.lastSyncStatus === 'failed' ||
-            merged.some((practice) => !published.has(completedPracticeKey(practice)))) {
-          void queueGitHubSync(true).catch((error) => console.warn('[KodeHub] Auto-sync failed:', error));
-        }
-      }
+      void queueGitHubSync('completed-practices').catch((error) => console.warn('[KodeHub] Auto-sync failed:', error));
       sendResponse({ status: 'ok' });
     }).catch((error) => {
       console.warn('[KodeHub] Completed practice sync failed:', error);
@@ -372,7 +372,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
       const existing = await getStorageItem<PracticeSolution[]>('practiceSolutions', []);
       await setStorageItem('practiceSolutions', [solution, ...existing]);
       if (solution.destination && config?.autoSync) {
-        void queueGitHubSync(true)
+        void queueGitHubSync('solution')
           .catch((error) => console.warn('[KodeHub] Solution sync failed:', error));
       }
       sendResponse({ status: 'ok' });
@@ -417,7 +417,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
   }
   
   if (message.type === 'SYNC_GITHUB' && fromExtension) {
-    queueGitHubSync(false).then((result) => {
+    queueGitHubSync('manual').then((result) => {
       sendResponse(result ? { status: 'ok', result } : { status: 'error', error: 'GitHub repository not configured' });
     }).catch((error) => sendResponse({ status: 'error', error: error?.message || 'GitHub sync failed' }));
     return true;
