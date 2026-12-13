@@ -24,6 +24,9 @@ import { formatDateTime, toLocalDateString } from '../utils/dateUtils';
 import { calculateProgressMetrics, isValidCourseTitle } from '../utils/progressCalculator';
 
 const GITHUB_API_BASE = 'https://api.github.com';
+const MAX_BRANCH_UPDATE_ATTEMPTS = 3;
+
+class GitHubBranchConflict extends Error {}
 
 /**
  * Normalizes course title into clean directory slug:
@@ -944,6 +947,10 @@ export const GitHubService = {
       body: JSON.stringify({ sha: commit.data.sha, force: false }),
     });
     if (!updatedRef.res.ok) {
+      if (updatedRef.res.status === 409 ||
+          (updatedRef.res.status === 422 && /fast.forward/i.test(updatedRef.data?.message ?? ''))) {
+        throw new GitHubBranchConflict('The GitHub branch changed during sync. Retry the push.');
+      }
       throw new Error(updatedRef.data?.message || 'Could not update the GitHub branch. Retry the sync.');
     }
 
@@ -1038,37 +1045,6 @@ export const GitHubService = {
         },
       );
     }
-
-    // Read preserved completions from the same snapshot used as the commit parent.
-    const branchPath = branch.split('/').map(encodeURIComponent).join('/');
-    const ref = await githubFetch(`/repos/${owner}/${repo}/git/ref/heads/${branchPath}`, config.token);
-    const parent: string | undefined = ref.data?.object?.sha;
-    if ((!ref.res.ok || !parent) && ref.res.status !== 404 && ref.res.status !== 409) {
-      const message = ref.data?.message || 'Could not read the GitHub branch';
-      return { success: false, error: message, message, commitsCreated: 0, filesUpdated: [], filesSkipped: [] };
-    }
-
-    // Keep manually recorded completions independent of the active practice snapshot.
-    const completedPractices = await this.getFileShaAndContent(
-      config.token, owner, repo, 'COMPLETED-PRACTICES.md', parent ?? branch
-    );
-
-    const observedPractices = await getStorageItem<CompletedPractice[]>('completedPractices', []);
-    const completedMarkdown = completedPracticeMarkdown(completedPractices.content ?? '', observedPractices);
-    if (completedMarkdown && completedMarkdown !== completedPractices.content) {
-      filesToSync.push({
-        path: 'COMPLETED-PRACTICES.md',
-        content: completedMarkdown,
-        message: 'KodeHub: Sync completed practices',
-      });
-    }
-
-    // 1. Root README.md
-    filesToSync.push({
-      path: 'README.md',
-      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, completedMarkdown, solutions.length > 0),
-      message: 'KodeHub: Update learning dashboard and course progress',
-    });
 
     // 2. Per-course directories matching LeetHub layout: Courses/{Course-Dir}/...
     for (const track of activeTracks) {
@@ -1290,10 +1266,46 @@ export const GitHubService = {
       await Promise.all(synced.map((solution) => setStorageItem(`publishedSolution:${solution.id}`, true)));
     };
 
-    let batched: GitHubSyncResult | null;
+    const observedPractices = await getStorageItem<CompletedPractice[]>('completedPractices', []);
+    const branchPath = branch.split('/').map(encodeURIComponent).join('/');
+    let batched: GitHubSyncResult | null = null;
+    let publishFiles = filesToSync;
+
     try {
-      // The Contents API handles the first commit in an empty repository.
-      batched = parent ? await this.uploadProgressCommit(config.token, `${owner}/${repo}`, branch, parent, filesToSync) : null;
+      for (let attempt = 1; attempt <= MAX_BRANCH_UPDATE_ATTEMPTS; attempt++) {
+        const ref = await githubFetch(`/repos/${owner}/${repo}/git/ref/heads/${branchPath}`, config.token);
+        const parent: string | undefined = ref.res.ok ? ref.data?.object?.sha : undefined;
+        if (!parent && (attempt > 1 || ![404, 409].includes(ref.res.status))) {
+          throw new Error(ref.data?.message || 'Could not read the GitHub branch');
+        }
+
+        // Re-read manually recorded completions from the exact commit being extended.
+        const existing = await this.getFileShaAndContent(
+          config.token, owner, repo, 'COMPLETED-PRACTICES.md', parent ?? branch
+        );
+        const markdown = completedPracticeMarkdown(existing.content ?? '', observedPractices);
+        publishFiles = [{
+          path: 'README.md',
+          content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, markdown, solutions.length > 0),
+          message: 'KodeHub: Update learning dashboard and course progress',
+        }, ...filesToSync];
+        if (markdown && markdown !== existing.content) {
+          publishFiles.unshift({
+            path: 'COMPLETED-PRACTICES.md',
+            content: markdown,
+            message: 'KodeHub: Sync completed practices',
+          });
+        }
+
+        // The Contents API handles the first commit in an empty repository.
+        if (!parent) break;
+        try {
+          batched = await this.uploadProgressCommit(config.token, `${owner}/${repo}`, branch, parent, publishFiles);
+          break;
+        } catch (error) {
+          if (!(error instanceof GitHubBranchConflict) || attempt === MAX_BRANCH_UPDATE_ATTEMPTS) throw error;
+        }
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'GitHub progress upload failed';
       return { success: false, error: message, message, commitsCreated: 0, filesUpdated: [], filesSkipped: [] };
@@ -1320,7 +1332,7 @@ export const GitHubService = {
     let readmeCommitUrl: string | undefined;
     const failedFiles: string[] = [];
 
-    for (const item of filesToSync) {
+    for (const item of publishFiles) {
       try {
         const result = await this.createOrUpdateFile(
           config.token,

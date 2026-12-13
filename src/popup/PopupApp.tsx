@@ -19,6 +19,7 @@ import {
   WeeklyDayStat,
   StreakInfo,
   SyncResult,
+  TrackProgress,
   GitHubConfig,
 } from '../types';
 import { StorageService } from '../services/storage.service';
@@ -29,6 +30,7 @@ import { ActivityLogModal } from '../components/ActivityLogModal';
 
 export const PopupApp: React.FC = () => {
   const [activities, setActivities] = useState<DailyActivity[]>([]);
+  const [tracks, setTracks] = useState<TrackProgress[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [goals, setGoals] = useState<LearningGoals>({
     dailyQuestions: 15,
@@ -50,15 +52,17 @@ export const PopupApp: React.FC = () => {
   // Load real data from storage
   const loadData = async () => {
     try {
-      const [storedActivities, storedCourses, storedGoals, storedLastSync, storedGitHub] = await Promise.all([
+      const [storedActivities, storedCourses, storedGoals, storedLastSync, storedGitHub, storedTracks] = await Promise.all([
         StorageService.getActivities(),
         StorageService.getCourses(),
         StorageService.getGoals(),
         StorageService.getLastSyncResult(),
         StorageService.getGitHubConfig(),
+        StorageService.getTracks(),
       ]);
 
       setActivities(storedActivities);
+      setTracks(storedTracks);
       setCourses(storedCourses);
       setGoals(storedGoals);
       setLastSync(storedLastSync);
@@ -214,6 +218,22 @@ export const PopupApp: React.FC = () => {
       }
       console.log(`[KodeHub Popup][${syncId}] CONTENT_SCRIPT_RESPONDED:`, response?.status);
 
+      if (response?.status === 'completed_practices') {
+        const result: SyncResult = {
+          syncId,
+          status: 'successful',
+          lastSyncedAt: new Date().toISOString(),
+          newActivitiesCount: 0,
+          coursesUpdated: 0,
+          message: response.message,
+          tracks: await StorageService.getTracks(),
+        };
+        await StorageService.saveLastSyncResult(result);
+        setLastSync(result);
+        setIsSyncing(false);
+        return;
+      }
+
       // Handle page loading state gracefully
       if (response?.status === 'waiting_for_data') {
         setIsSyncing(false);
@@ -283,7 +303,8 @@ export const PopupApp: React.FC = () => {
           },
         });
 
-        if (bgResponse?.result) {
+        if (!bgResponse?.result) throw new Error(bgResponse?.error || 'Could not save progress.');
+        if (bgResponse.result) {
           setLastSync(bgResponse.result);
           console.log(`[KodeHub Popup][${syncId}] LOCAL_SYNC_COMPLETED:`, bgResponse.result.message);
         }
@@ -333,7 +354,7 @@ export const PopupApp: React.FC = () => {
 
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
       const listener = (changes: any, area: string) => {
-        if (area === 'local' && (changes.activities || changes.goals || changes.lastSyncResult)) {
+        if (area === 'local' && (changes.activities || changes.goals || changes.lastSyncResult || changes.githubConfig || changes.tracks)) {
           loadData();
         }
       };
@@ -383,6 +404,8 @@ export const PopupApp: React.FC = () => {
   const dailyStats: DailyStats = calculateDailyStats(activities, goals, now);
   const weeklyData: WeeklyDayStat[] = calculateWeeklyActivity(activities, now);
   const streakInfo: StreakInfo = calculateStreak(activities, now);
+  const courseProgress = tracks.filter((track) => track.completedTasks > 0)
+    .sort((a, b) => a.trackName.localeCompare(b.trackName));
   const maxWeeklyCount = Math.max(...weeklyData.map((d) => d.tasks + d.questions || d.totalActivities || 1), 16);
 
   // Format last sync time display
@@ -454,7 +477,7 @@ export const PopupApp: React.FC = () => {
             />
             <span>
               {lastSync?.status === 'successful'
-                ? 'Synced'
+                ? 'Scanned'
                 : lastSync?.status === 'failed'
                 ? 'Sync Failed'
                 : 'Waiting Data'}
@@ -467,6 +490,19 @@ export const PopupApp: React.FC = () => {
         <h2>Today’s practice</h2><time>{formatHeaderDate(now)}</time>
       </header>
       <PracticeSummary stats={dailyStats} />
+      {courseProgress.length > 0 && (
+        <details className="mb-3 rounded-xl border border-[#403b35] bg-[#2a2724] p-3 text-xs">
+          <summary className="cursor-pointer font-semibold text-stone-100">Course task totals</summary>
+          <ul className="mt-2 space-y-1 text-stone-300">
+            {courseProgress.map((track) => (
+              <li key={track.trackId} className="flex justify-between gap-2">
+                <span>{track.trackName}</span>
+                <span className="shrink-0 tabular-nums">{track.completedTasks}/{track.totalTasks} completed</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       {/* 5. Weekly Activity Card */}
       <div className="bg-[#2a2724] border border-[#403b35] rounded-xl p-3 mb-3 shadow-sm">
@@ -581,9 +617,13 @@ export const PopupApp: React.FC = () => {
             title="Push verified progress to GitHub"
           >
             <RefreshCw className={`w-2.5 h-2.5 ${isGitHubSyncing || gitHubConfig.lastSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-            <span>{isGitHubSyncing || gitHubConfig.lastSyncStatus === 'syncing' ? 'Pushing...' : 'Push'}</span>
+            <span>{isGitHubSyncing || gitHubConfig.lastSyncStatus === 'syncing' ? 'Pushing...' : gitHubConfig.lastSyncStatus === 'failed' ? 'Retry' : 'Push'}</span>
           </button>
         </div>
+      )}
+
+      {gitHubConfig?.lastSyncStatus === 'failed' && gitHubConfig.lastSyncError && (
+        <p className="mb-2.5 px-2 text-[10px] text-rose-300" role="status">{gitHubConfig.lastSyncError}</p>
       )}
 
       {/* 7. Action Footer */}

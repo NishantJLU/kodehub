@@ -945,9 +945,6 @@ export const DashboardApp: React.FC = () => {
           {/* ===================== TAB: GITHUB INTEGRATION ===================== */}
           {activeTab === 'github' && (
             <GitHubIntegrationView
-              tracks={tracks}
-              activities={activities}
-              goals={goals}
               onNotification={showNotification}
             />
           )}

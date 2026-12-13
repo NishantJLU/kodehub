@@ -216,7 +216,11 @@ export function discoverVisibleTracksWithDiagnostics(): {
 
   for (const el of candidates) {
     const htmlEl = el as any;
-    const text = htmlEl.innerText || htmlEl.textContent || '';
+    if (typeof htmlEl.getClientRects === 'function' && !htmlEl.getClientRects().length) continue;
+    // A visible collapsed card can still carry its progress in the collapsed body.
+    const text = htmlEl.innerText ||
+      (htmlEl.innerText === undefined || htmlEl.getAttribute?.('aria-expanded') === 'false'
+        ? htmlEl.textContent ?? '' : '');
 
     // Match progress pattern: e.g. "Progress: 12/100 Tasks" or "Progress: 0/50"
     const progressMatch = text.match(/Progress:\s*(\d+)\s*\/\s*(\d+)\s*(?:Tasks?)?/i);
@@ -224,7 +228,9 @@ export function discoverVisibleTracksWithDiagnostics(): {
 
     // Filter outer list containers containing multiple progress indicators
     const progressOccurrences = (text.match(/Progress:\s*\d+/gi) || []).length;
-    if (progressOccurrences > 1) {
+    const nestedCard = Array.from(htmlEl.querySelectorAll?.('button, [role="button"], article') ?? [])
+      .some((element) => /Progress:\s*\d+/i.test((element as HTMLElement).innerText ?? ''));
+    if (progressOccurrences > 1 || nestedCard) {
       continue;
     }
 
@@ -232,12 +238,11 @@ export function discoverVisibleTracksWithDiagnostics(): {
     const rawTotal = parseInt(progressMatch[2], 10);
 
     // Extract sub-box metrics (Completed, Pending, Unlocked, Locked)
-    const completedMatch = text.match(/(\d+)\s*Completed/i);
     const pendingMatch = text.match(/(\d+)\s*Pending/i);
     const unlockedMatch = text.match(/(\d+)\s*Unlocked/i);
     const lockedMatch = text.match(/(\d+)\s*Locked/i);
 
-    const completed = completedMatch ? parseInt(completedMatch[1], 10) : rawCompleted;
+    const completed = rawCompleted;
     const pending = pendingMatch ? parseInt(pendingMatch[1], 10) : Math.max(0, rawTotal - completed);
     const unlocked = unlockedMatch ? parseInt(unlockedMatch[1], 10) : undefined;
     const locked = lockedMatch ? parseInt(lockedMatch[1], 10) : undefined;
@@ -251,9 +256,10 @@ export function discoverVisibleTracksWithDiagnostics(): {
       : [];
 
     for (const h of headingElements) {
-      if (typeof (h as any).closest === 'function' && (h as any).closest('button, [role="button"], a.btn, [class*="btn"], [class*="button"]')) {
-        continue;
-      }
+      const heading = h as HTMLElement;
+      if (typeof heading.getClientRects === 'function' && !heading.getClientRects().length) continue;
+      const control = heading.closest?.('button, [role="button"], a.btn, [class*="btn"], [class*="button"]') as HTMLElement | null;
+      if (control && !/Progress:\s*\d+/i.test(control.innerText ?? '')) continue;
       const raw = h.textContent?.trim() || '';
       const cleaned = cleanTrackTitle(raw);
       if (isValidCourseTitle(cleaned) && !cleaned.toLowerCase().includes('progress')) {
@@ -277,9 +283,10 @@ export function discoverVisibleTracksWithDiagnostics(): {
           : [];
 
         for (const ph of pHeadingElements) {
-          if (typeof (ph as any).closest === 'function' && (ph as any).closest('button, [role="button"], a.btn, [class*="btn"], [class*="button"]')) {
-            continue;
-          }
+          const heading = ph as HTMLElement;
+          if (typeof heading.getClientRects === 'function' && !heading.getClientRects().length) continue;
+          const control = heading.closest?.('button, [role="button"], a.btn, [class*="btn"], [class*="button"]') as HTMLElement | null;
+          if (control && !/Progress:\s*\d+/i.test(control.innerText ?? '')) continue;
           const raw = ph.textContent?.trim() || '';
           const cleaned = cleanTrackTitle(raw);
           if (isValidCourseTitle(cleaned) && !cleaned.toLowerCase().includes('progress')) {
@@ -553,16 +560,32 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
 
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     if (location.origin === 'https://engineer.kodekloud.com') {
-      let lastSent = '';
+      let lastSentPractices = '';
+      let lastSentTracks = '';
       let timer: ReturnType<typeof setTimeout>;
       const scan = () => {
         if (!/^\/practice\/?$/.test(location.pathname)) return;
         const practices = readCompletedPractices(document);
-        const signature = JSON.stringify(practices);
-        if (!practices.length || signature === lastSent) return;
-        lastSent = signature;
-        void chrome.runtime.sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices })
-          .catch(() => { if (lastSent === signature) lastSent = ''; });
+        const practiceSignature = JSON.stringify(practices);
+        if (practices.length && practiceSignature !== lastSentPractices) {
+          lastSentPractices = practiceSignature;
+          void chrome.runtime.sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices })
+            .then((response) => {
+              if (response?.status !== 'ok') throw new Error('Completed practice scan failed');
+            })
+            .catch(() => { if (lastSentPractices === practiceSignature) lastSentPractices = ''; });
+        }
+
+        if (isPageLoading() || !/Progress:\s*\d+/i.test(document.body.innerText)) return;
+        const { tracks, diagnostics } = discoverVisibleTracksWithDiagnostics();
+        const trackSignature = JSON.stringify(tracks.map(({ lastSyncedAt, ...track }) => track));
+        if (!tracks.length || trackSignature === lastSentTracks) return;
+        lastSentTracks = trackSignature;
+        void chrome.runtime.sendMessage({ type: 'SYNC_ACTIVE_PRACTICE', payload: { tracks, diagnostics } })
+          .then((response) => {
+            if (response?.result?.status !== 'successful') throw new Error('Active practice scan failed');
+          })
+          .catch(() => { if (lastSentTracks === trackSignature) lastSentTracks = ''; });
       };
       const observer = new MutationObserver(() => {
         clearTimeout(timer);
@@ -574,7 +597,8 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
       });
       window.addEventListener('focus', () => {
         // A previous scan may have saved entries without publishing them.
-        lastSent = '';
+        lastSentPractices = '';
+        lastSentTracks = '';
         scan();
       });
       scan();
@@ -593,6 +617,16 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
 
       if (request.type === 'EXTRACT_PROGRESS') {
         try {
+          const completedPractices = /^\/practice\/?$/.test(location.pathname) ? readCompletedPractices(document) : [];
+          if (completedPractices.length && !/Progress:\s*\d+/i.test(document.body.innerText)) {
+            void chrome.runtime.sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices: completedPractices })
+              .then((result) => sendResponse(result?.status === 'ok' ? {
+                status: 'completed_practices',
+                message: `Found ${completedPractices.length} completed practices.`,
+              } : { status: 'error', error: 'Could not save completed practices.' }))
+              .catch(() => sendResponse({ status: 'error', error: 'Could not save completed practices.' }));
+            return true;
+          }
           if (isPageLoading()) {
             sendResponse({
               status: 'waiting_for_data',

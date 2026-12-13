@@ -4,7 +4,7 @@ import { formatDuration } from '../utils/dateUtils';
 export function PracticeSummary({ stats }: { stats: DailyStats }) {
   const completed = stats.tasksCompleted || stats.questionsSolved;
   const metrics = [
-    ['Tasks', stats.tasksCompleted],
+    ['Tasks recorded', stats.tasksCompleted],
     ['Labs', stats.labsCompleted],
     ['Lessons', stats.lessonsCompleted],
     ['Study time', formatDuration(stats.learningTimeMinutes)],

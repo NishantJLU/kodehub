@@ -29,7 +29,7 @@ To update an existing checkout, run `git pull --ff-only`, `npm ci`, and `npm run
 
 ## How the daily count works
 
-The first sync saves the completed-task count for each track. If a track starts at 12 completed tasks and the next sync finds 15, KodeHub records three tasks on the day it observes the increase. Syncing again at 15 adds zero. Sync on the days you practice if you want your journal to reflect those dates.
+KodeHub scans the **Active Practice** page as it loads, when course progress changes, and when you return to the tab. You can also choose **Sync** in the popup. The first scan saves a baseline. If a track starts at 12 completed tasks and a later scan finds 15, KodeHub records three tasks on the day it sees the increase. Open **Course task totals** in the popup to see each tracked course’s cumulative progress.
 
 The toolbar badge follows the daily goal in the popup. It shows today’s task count when you have task entries. Otherwise it uses today’s logged questions. Labs, lessons, and study time have their own totals. The badge clears when the count is zero and refreshes at local midnight.
 
@@ -46,7 +46,7 @@ The toolbar badge follows the daily goal in the popup. It shows today’s task c
 
 Local tracking works without a GitHub account. To publish, open **Dashboard → GitHub Sync** and select **Connect GitHub** after entering a personal access token. For an existing repository, use a fine-grained token scoped to that repository with **Contents** read and write access.
 
-Select the destination under **Target Progress Repository**. Use **Push to GitHub Now** for a manual update, or enable **Automatic GitHub Push** to publish after local syncs. KodeHub stores the token in the extension’s local browser storage. [Example progress repository](https://github.com/NishantJLU/kodekloud-progress)
+Select the destination under **Target Progress Repository**. Use **Push to GitHub Now** for a manual update, or enable **Automatic GitHub Push** to publish new progress after local scans. If the GitHub branch moves during a push, KodeHub retries against the latest commit. Failed pushes show the error and a retry control. KodeHub stores the token in the extension’s local browser storage. [Example progress repository](https://github.com/NishantJLU/kodekloud-progress)
 
 ## Sync completed practices
 
@@ -72,7 +72,7 @@ npm run build    # Type-check and build the unpacked extension in dist/
 npm run package  # Build and create a versioned extension ZIP
 ```
 
-To test the built extension in Chromium, run `npx playwright install chromium`, `npm run build`, and `npm run test:browser`. The test uses a sanitized Completed-tab fixture and a mocked GitHub API.
+To test the built extension in Chromium, run `npx playwright install chromium`, `npm run build`, and `npm run test:browser`. The test uses sanitized practice cards and a mocked GitHub API to exercise new task counts, completed practices, solution publishing, and recovery from a branch conflict.
 
 The [content script](src/content/kodekloud.ts), [sync comparison](src/services/sync.service.ts), and [daily statistics](src/utils/analyticsCalculator.ts) are the starting points for changes to progress tracking.
 

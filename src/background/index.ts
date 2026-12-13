@@ -5,7 +5,7 @@ import {
 import { completedPracticeKey, mergeCompletedPractices, type CompletedPractice, type CompletedPracticeReceipt } from '../utils/completedPractices';
 import { getStorageItem, setStorageItem } from '../services/storage.service';
 // KodeHub Background Service Worker (Manifest V3)
-import { TrackProgress, SyncResult, GitHubConfig } from '../types';
+import { TrackProgress, SyncResult, GitHubSyncResult } from '../types';
 import { StorageService } from '../services/storage.service';
 import { processSyncSnapshots } from '../services/sync.service';
 import { GitHubService } from '../services/github.service';
@@ -152,14 +152,28 @@ export async function handleVerifiedSync(
   }
 
   try {
-    const previousSnapshots = await StorageService.getTrackSnapshots();
+    const [previousSnapshots, previousTracks, activities] = await Promise.all([
+      StorageService.getTrackSnapshots(), StorageService.getTracks(), StorageService.getActivities(),
+    ]);
     const syncOutcome = processSyncSnapshots(incomingTracks, previousSnapshots, { timestamp: now });
-
-    // Save updated snapshots
-    await StorageService.saveTrackSnapshots(syncOutcome.updatedSnapshots);
-
-    // Save tracks list
-    await StorageService.saveTracks(incomingTracks);
+    const mergedTracks = new Map(previousTracks.map((track) => [track.trackId, track]));
+    let tracksChanged = false;
+    for (const track of incomingTracks) {
+      const previous = mergedTracks.get(track.trackId);
+      if (previous && Object.keys(track).every((key) =>
+        key === 'lastSyncedAt' || track[key as keyof TrackProgress] === previous[key as keyof TrackProgress])) continue;
+      mergedTracks.set(track.trackId, { ...track, lastSyncedAt: now });
+      tracksChanged = true;
+    }
+    const tracks = [...mergedTracks.values()];
+    const activityIds = new Set(activities.map((activity) => activity.id));
+    if (tracksChanged || syncOutcome.coursesUpdatedCount ||
+        incomingTracks.some((track) => previousSnapshots[track.trackId]?.completedTasks !== track.completedTasks)) {
+      await StorageService.saveVerifiedProgress(
+        tracks, syncOutcome.updatedSnapshots,
+        [...syncOutcome.newActivities.filter((activity) => !activityIds.has(activity.id)), ...activities],
+      );
+    }
 
     // Ensure discovered courses exist in Course catalog dynamically
     for (const track of incomingTracks) {
@@ -171,18 +185,13 @@ export async function handleVerifiedSync(
       });
     }
 
-    // Save any newly observed activities
-    for (const act of syncOutcome.newActivities) {
-      await StorageService.saveActivity(act);
-    }
-
     const localSyncResult: SyncResult = {
       syncId,
       status: 'successful',
       lastSyncedAt: now,
       newActivitiesCount: syncOutcome.newCompletionsCount,
       coursesUpdated: syncOutcome.coursesUpdatedCount,
-      tracks: incomingTracks,
+      tracks,
       diagnostics,
       message:
         syncOutcome.newCompletionsCount > 0
@@ -194,10 +203,12 @@ export async function handleVerifiedSync(
     await updateBadge();
     console.log(`[KodeHub Background][${syncId}] LOCAL_SYNC_COMPLETED successfully:`, localSyncResult.message);
 
-    // Trigger GitHub auto-sync ASYNCHRONOUSLY in the background without blocking local sync response!
-    triggerGitHubAutoSync(incomingTracks, syncId).catch((ghErr) => {
-      console.warn(`[KodeHub Background][${syncId}] GitHub auto-sync background error:`, ghErr);
-    });
+    const config = await StorageService.getGitHubConfig();
+    const lastPush = config?.lastSyncAt;
+    if (config?.autoSync && (config.lastSyncStatus !== 'success' || !lastPush ||
+        tracks.some((track) => track.lastSyncedAt > lastPush))) {
+      void queueGitHubSync(true).catch((error) => console.warn('[KodeHub] Auto-sync failed:', error));
+    }
 
     return localSyncResult;
   } catch (err: any) {
@@ -219,83 +230,60 @@ export async function handleVerifiedSync(
   }
 }
 
-// Asynchronous GitHub Auto-Push Handler (Decoupled from local sync)
-export async function triggerGitHubAutoSync(
-  incomingTracks: TrackProgress[],
-  syncId: string
-): Promise<void> {
-  const ghConfig = await StorageService.getGitHubConfig();
-  if (!ghConfig || !ghConfig.token || !ghConfig.selectedRepo || !ghConfig.autoSync) {
-    return; // Auto-sync disabled or not configured
+// All extension entry points publish through this worker. Read local data when
+// a job starts, so a queued push cannot replace progress with an older snapshot.
+let gitHubSyncQueue = Promise.resolve();
+
+function queueGitHubSync(automatic: boolean): Promise<GitHubSyncResult | undefined> {
+  const job = gitHubSyncQueue.then(() => publishProgress(automatic));
+  gitHubSyncQueue = job.then(() => undefined, () => undefined);
+  return job;
+}
+
+async function publishProgress(automatic: boolean): Promise<GitHubSyncResult | undefined> {
+  const config = await StorageService.getGitHubConfig();
+  const destination = getSolutionDestination(config);
+  if (!config?.token || !config.selectedRepo || !destination || (automatic && !config.autoSync)) return;
+
+  const startedAt = new Date().toISOString();
+  await StorageService.saveGitHubConfig({ ...config, lastSyncStatus: 'syncing', lastSyncError: null });
+  let result: GitHubSyncResult;
+  try {
+    const [tracks, activities, goals] = await Promise.all([
+      StorageService.getTracks(), StorageService.getActivities(), StorageService.getGoals(),
+    ]);
+    result = await GitHubService.syncProgressToGitHub(config, tracks, activities, goals);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'GitHub sync failed';
+    result = { success: false, message, error: message, commitsCreated: 0, filesUpdated: [], filesSkipped: [] };
   }
 
-  console.log(`[KodeHub Background][${syncId}] GITHUB_PUSH_STARTED to ${ghConfig.selectedRepo.full_name}`);
-  const now = new Date().toISOString();
-
-  // Mark GitHub status as syncing in storage
+  const current = await StorageService.getGitHubConfig();
+  if (current?.token !== config.token || !sameSolutionDestination(getSolutionDestination(current), destination)) {
+    return result;
+  }
+  const timestamp = new Date().toISOString();
   await StorageService.saveGitHubConfig({
-    ...ghConfig,
-    lastSyncStatus: 'syncing',
-    lastSyncError: null,
+    ...current,
+    lastSyncAt: result.success ? startedAt : current.lastSyncAt,
+    lastSyncCommitSha: result.lastCommitSha || current.lastSyncCommitSha,
+    lastSyncCommitUrl: result.lastCommitUrl || current.lastSyncCommitUrl,
+    lastSyncStatus: result.success ? 'success' : 'failed',
+    lastSyncError: result.success ? null : result.error || result.message,
   });
 
-  try {
-    const goals = (await StorageService.getGoals()) || {
-      dailyQuestions: 15,
-      dailyLabs: 2,
-      dailyLessons: 3,
-      dailyLearningMinutes: 120,
-      weeklyQuestions: 75,
-      weeklyLabs: 10,
-    };
-    const allActivities = await StorageService.getActivities();
-
-    const ghResult = await GitHubService.syncProgressToGitHub(
-      ghConfig,
-      incomingTracks,
-      allActivities,
-      goals
-    );
-
-    if (ghResult.success) {
-      const updatedConfig: GitHubConfig = {
-        ...ghConfig,
-        lastSyncAt: now,
-        lastSyncCommitSha: ghResult.lastCommitSha || ghConfig.lastSyncCommitSha,
-        lastSyncCommitUrl: ghResult.lastCommitUrl || ghConfig.lastSyncCommitUrl,
-        lastSyncStatus: 'success',
-        lastSyncError: null,
-      };
-      await StorageService.saveGitHubConfig(updatedConfig);
-
-      if (ghResult.commitsCreated > 0) {
-        await StorageService.saveGitHubCommitRecord({
-          id: `gh-auto-${Date.now()}`,
-          timestamp: now,
-          commitSha: ghResult.lastCommitSha || 'auto-sync',
-          commitUrl: ghResult.lastCommitUrl || ghConfig.selectedRepo.html_url,
-          commitMessage: ghResult.message || 'KodeHub: Auto-sync progress',
-          filesChanged: ghResult.filesUpdated,
-          status: 'success',
-        });
-      }
-      console.log(`[KodeHub Background][${syncId}] GITHUB_PUSH_COMPLETED: ${ghResult.filesUpdated.length} files updated`);
-    } else {
-      await StorageService.saveGitHubConfig({
-        ...ghConfig,
-        lastSyncStatus: 'failed',
-        lastSyncError: ghResult.error || 'GitHub push failed',
-      });
-      console.warn(`[KodeHub Background][${syncId}] GITHUB_PUSH_FAILED:`, ghResult.error);
-    }
-  } catch (err: any) {
-    console.error(`[KodeHub Background][${syncId}] GITHUB_PUSH_EXCEPTION:`, err);
-    await StorageService.saveGitHubConfig({
-      ...ghConfig,
-      lastSyncStatus: 'failed',
-      lastSyncError: err?.message || 'GitHub network error',
+  if (result.success && result.commitsCreated > 0) {
+    await StorageService.saveGitHubCommitRecord({
+      id: `gh-sync-${timestamp}`,
+      timestamp,
+      commitSha: result.lastCommitSha || 'sync',
+      commitUrl: result.lastCommitUrl || config.selectedRepo.html_url,
+      commitMessage: result.message,
+      filesChanged: result.filesUpdated,
+      status: 'success',
     });
   }
+  return result;
 }
 
 // Storage change listener
@@ -309,14 +297,17 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged)
 
 let completedPracticeSync = Promise.resolve();
 let solutionSaves = Promise.resolve();
+let activePracticeSync = Promise.resolve();
 
 // Extension Message Listener
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const senderUrl = _sender.url ? new URL(_sender.url) : undefined;
+  const fromPractice = senderUrl?.origin === 'https://engineer.kodekloud.com' &&
+    /^\/practice\/?$/.test(senderUrl.pathname);
+  const fromExtension = _sender.url?.startsWith(chrome.runtime.getURL(''));
   if (message.type === 'SYNC_COMPLETED_PRACTICES') {
-    const url = _sender.url && new URL(_sender.url);
-    if (!url || url.origin !== 'https://engineer.kodekloud.com' ||
-        !/^\/practice\/?$/.test(url.pathname) || !Array.isArray(message.practices)) return false;
+    if (!fromPractice || !Array.isArray(message.practices)) return false;
 
     completedPracticeSync = completedPracticeSync.then(async () => {
       const previous = await getStorageItem<CompletedPractice[]>('completedPractices', []);
@@ -340,8 +331,9 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
           `completedPracticeReceipt:${repo.full_name}:${branch}`, null,
         );
         const published = new Set(receipt?.practices.map(completedPracticeKey));
-        if (merged.some((practice) => !published.has(completedPracticeKey(practice)))) {
-          await triggerGitHubAutoSync(await StorageService.getTracks(), 'completed-practices');
+        if (config.lastSyncStatus === 'failed' ||
+            merged.some((practice) => !published.has(completedPracticeKey(practice)))) {
+          void queueGitHubSync(true).catch((error) => console.warn('[KodeHub] Auto-sync failed:', error));
         }
       }
       sendResponse({ status: 'ok' });
@@ -352,7 +344,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
     return true;
   }
 
-  if (message.type === 'SAVE_PRACTICE_SOLUTION' && _sender.url?.startsWith(chrome.runtime.getURL(''))) {
+  if (message.type === 'SAVE_PRACTICE_SOLUTION' && fromExtension) {
     solutionSaves = solutionSaves.then(async () => {
       const draft = message.solution;
       const title = typeof draft?.title === 'string' ? draft.title.trim().replace(/\s+/g, ' ') : '';
@@ -380,7 +372,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
       const existing = await getStorageItem<PracticeSolution[]>('practiceSolutions', []);
       await setStorageItem('practiceSolutions', [solution, ...existing]);
       if (solution.destination && config?.autoSync) {
-        await triggerGitHubAutoSync(await StorageService.getTracks(), 'practice-solution')
+        void queueGitHubSync(true)
           .catch((error) => console.warn('[KodeHub] Solution sync failed:', error));
       }
       sendResponse({ status: 'ok' });
@@ -403,12 +395,13 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
     return true;
   }
   
-  if (message.type === 'EXECUTE_SYNC') {
+  if ((message.type === 'EXECUTE_SYNC' && fromExtension) ||
+      (message.type === 'SYNC_ACTIVE_PRACTICE' && fromPractice)) {
     const tracks = Array.isArray(message.payload) ? message.payload : message.payload?.tracks || [];
     const diagnostics = message.payload?.diagnostics;
     const syncId = message.payload?.syncId || `sync-${Date.now()}`;
     console.log(`[KodeHub Background][${syncId}] Received EXECUTE_SYNC request for tracks:`, tracks.length);
-    handleVerifiedSync(tracks, diagnostics, syncId)
+    activePracticeSync = activePracticeSync.then(() => handleVerifiedSync(tracks, diagnostics, syncId))
       .then((result) => {
         console.log(`[KodeHub Background][${syncId}] EXECUTE_SYNC completed with status:`, result.status);
         sendResponse({ status: 'ok', result });
@@ -423,79 +416,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
     return true; // Keep channel open for async response
   }
   
-  if (message.type === 'SYNC_GITHUB') {
-    (async () => {
-      try {
-        const ghConfig = await StorageService.getGitHubConfig();
-        if (!ghConfig || !ghConfig.token || !ghConfig.selectedRepo) {
-          sendResponse({ status: 'error', error: 'GitHub repository not configured' });
-          return;
-        }
-
-        await StorageService.saveGitHubConfig({
-          ...ghConfig,
-          lastSyncStatus: 'syncing',
-          lastSyncError: null,
-        });
-
-        const tracks = await StorageService.getTracks();
-        const activities = await StorageService.getActivities();
-        const goals = (await StorageService.getGoals()) || {
-          dailyQuestions: 15,
-          dailyLabs: 2,
-          dailyLessons: 3,
-          dailyLearningMinutes: 120,
-          weeklyQuestions: 75,
-          weeklyLabs: 10,
-        };
-
-        const ghResult = await GitHubService.syncProgressToGitHub(ghConfig, tracks, activities, goals);
-        const now = new Date().toISOString();
-
-        if (ghResult.success) {
-          const updatedConfig: GitHubConfig = {
-            ...ghConfig,
-            lastSyncAt: now,
-            lastSyncCommitSha: ghResult.lastCommitSha || ghConfig.lastSyncCommitSha,
-            lastSyncCommitUrl: ghResult.lastCommitUrl || ghConfig.lastSyncCommitUrl,
-            lastSyncStatus: 'success',
-            lastSyncError: null,
-          };
-          await StorageService.saveGitHubConfig(updatedConfig);
-
-          if (ghResult.commitsCreated > 0) {
-            await StorageService.saveGitHubCommitRecord({
-              id: `gh-sync-${Date.now()}`,
-              timestamp: now,
-              commitSha: ghResult.lastCommitSha || 'manual-sync',
-              commitUrl: ghResult.lastCommitUrl || ghConfig.selectedRepo.html_url,
-              commitMessage: ghResult.message,
-              filesChanged: ghResult.filesUpdated,
-              status: 'success',
-            });
-          }
-        } else {
-          await StorageService.saveGitHubConfig({
-            ...ghConfig,
-            lastSyncStatus: 'failed',
-            lastSyncError: ghResult.error || 'GitHub sync failed',
-          });
-        }
-
-        sendResponse({ status: 'ok', result: ghResult });
-      } catch (err: any) {
-        console.error('[KodeHub Background] SYNC_GITHUB failed:', err);
-        const ghConfig = await StorageService.getGitHubConfig();
-        if (ghConfig) {
-          await StorageService.saveGitHubConfig({
-            ...ghConfig,
-            lastSyncStatus: 'failed',
-            lastSyncError: err?.message || 'GitHub sync failed',
-          });
-        }
-        sendResponse({ status: 'error', error: err?.message || 'GitHub sync failed' });
-      }
-    })();
+  if (message.type === 'SYNC_GITHUB' && fromExtension) {
+    queueGitHubSync(false).then((result) => {
+      sendResponse(result ? { status: 'ok', result } : { status: 'error', error: 'GitHub repository not configured' });
+    }).catch((error) => sendResponse({ status: 'error', error: error?.message || 'GitHub sync failed' }));
     return true;
   }
   return false;

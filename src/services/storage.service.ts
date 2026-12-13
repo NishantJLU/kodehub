@@ -149,6 +149,17 @@ export const StorageService = {
     return deleted;
   },
 
+  async saveVerifiedProgress(
+    tracks: TrackProgress[], trackSnapshots: Record<string, TrackSnapshot>, activities: DailyActivity[],
+  ): Promise<void> {
+    const data = { tracks, trackSnapshots, activities };
+    if (isChromeStorageAvailable()) {
+      await chrome.storage.local.set(data);
+    } else {
+      await Promise.all(Object.entries(data).map(([key, value]) => setStorageItem(key, value)));
+    }
+  },
+
   // Track Snapshots for Synchronization
   async getTrackSnapshots(): Promise<Record<string, TrackSnapshot>> {
     return getStorageItem<Record<string, TrackSnapshot>>('trackSnapshots', {});

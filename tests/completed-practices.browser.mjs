@@ -15,6 +15,8 @@ try {
   let staged = [];
   let head = 'initial';
   let commits = 0;
+  let rejectFirstPush = true;
+  let refConflicts = 0;
   const pathsByCommit = [];
   const blobSha = (content) => createHash('sha1').update(`blob ${Buffer.byteLength(content)}\0${content}`).digest('hex');
   await browser.route('https://engineer.kodekloud.com/practice', (route) =>
@@ -47,6 +49,18 @@ try {
     }
     if (endpoint.endsWith('/git/refs/heads/main') && request.method() === 'PATCH') {
       assert.equal(request.postDataJSON().force, false);
+      if (rejectFirstPush) {
+        rejectFirstPush = false;
+        refConflicts++;
+        head = 'external-commit';
+        files.set('external-notes.md', 'An unrelated file');
+        files.set('COMPLETED-PRACTICES.md', [
+          '### Completed practices', '',
+          '| Practice | Completed |', '| --- | --- |',
+          '| Terraform (Level 1) | 2026-12-01 |', '',
+        ].join('\n'));
+        return json({ message: 'Update is not a fast forward' }, 422);
+      }
       for (const { path: filePath, content } of staged) files.set(filePath, content);
       head = request.postDataJSON().sha;
       pathsByCommit.push(staged.map((file) => file.path));
@@ -91,9 +105,12 @@ try {
   });
   await dashboard.getByText('4 of 4 published', { exact: false }).waitFor();
   assert.equal(commits, 2);
+  assert.equal(refConflicts, 1);
+  assert.equal(files.get('external-notes.md'), 'An unrelated file');
   assert.ok(pathsByCommit.every((paths) => paths.includes('README.md') && paths.includes('COMPLETED-PRACTICES.md')));
   const readme = files.get('README.md');
   assert.match(readme, /### Completed practices/);
+  assert.match(readme, /\| Terraform \(Level 1\) \| 2026-12-01 \|/);
   assert.match(readme, /\| Linux \(Level 4\) \| 2026-12-10 \|/);
   assert.equal(readme.match(/\| Git \(Level 1\) \| 2026-12-05 \|/g)?.length, 1);
   assert.match(readme, /\| 100 Days of Cloud \(AWS\) \| 2026-12-09 \|/);
@@ -120,6 +137,34 @@ try {
   assert.equal(solutionFile?.[1], 'stat example.txt\n');
   assert.match(solutionReadme?.[1] ?? '', /https:\/\/app.kodekloud.com\/learn\/course\/example>/);
   assert.match(files.get('README.md'), /Browse published solutions/);
+  // Switch to an active card while the extension UI stays in a different tab.
+  // A baseline and two DOM updates are enough to record and publish new tasks.
+  const readStorage = (key) => worker.evaluate(async (name) => (await chrome.storage.local.get(name))[name], key);
+  const waitFor = async (predicate) => {
+    const end = Date.now() + 15000;
+    while (Date.now() < end) {
+      if (await predicate()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail('Timed out waiting for updated extension data');
+  };
+  const mlopsPath = 'Courses/100-Days-of-MLOps/progress.json';
+  await practice.evaluate(() => {
+    document.querySelector('[aria-label="Completed practices"]').hidden = true;
+    document.querySelector('main').append(document.querySelector('#active-practice').content.cloneNode(true));
+  });
+  await waitFor(() => JSON.parse(files.get(mlopsPath) || '{}').completedTasks === 36);
+  assert.equal((await readStorage('activities')).length, 0);
+  await practice.locator('#mlops-count').evaluate((element) => { element.textContent = '40'; });
+  await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 40);
+  await practice.locator('#mlops-count').evaluate((element) => { element.textContent = '42'; });
+  await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 42);
+  const activities = await readStorage('activities');
+  assert.deepEqual(activities.map((activity) => [activity.courseName, activity.quantity]), [["100 Days of MLOps", 2], ["100 Days of MLOps", 4]]);
+  await practice.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await waitFor(async () => (await readStorage('lastSyncResult')).newActivitiesCount === 0);
+  assert.deepEqual(await readStorage('activities'), activities);
+  assert.equal(commits, 6);
   console.log('Solution save and automatic GitHub upload passed.');
   console.log('Completed-tab browser test passed.');
 } finally {

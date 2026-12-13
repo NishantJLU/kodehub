@@ -40,6 +40,7 @@ export const INVALID_COURSE_NAMES = new Set([
   'start',
   'continue',
   'resume',
+  'revisit',
   'practice',
   'enroll',
   'explore',
@@ -78,7 +79,7 @@ export function isValidCourseTitle(name: string): boolean {
   if (/\b(?:recommended|familiarity|prerequisite|required|fundamentals first|portal is)\b/i.test(clean)) {
     return false;
   }
-  if (/^day\s*\d+$/i.test(clean)) return false;
+  if (/^(?:day|level)\s*\d+$/i.test(clean)) return false;
   if (/^\d+\s*tasks?$/i.test(clean)) return false;
   if (/^\d+$/i.test(clean)) return false;
   return true;

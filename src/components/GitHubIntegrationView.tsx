@@ -20,25 +20,16 @@ import {
   GitHubConfig,
   GitHubRepo,
   GitHubCommitRecord,
-  TrackProgress,
-  DailyActivity,
-  LearningGoals,
 } from '../types';
 import { GitHubService } from '../services/github.service';
 import { StorageService } from '../services/storage.service';
 import { formatDateTime } from '../utils/dateUtils';
 
 interface Props {
-  tracks: TrackProgress[];
-  activities: DailyActivity[];
-  goals: LearningGoals;
   onNotification?: (msg: string) => void;
 }
 
 export const GitHubIntegrationView: React.FC<Props> = ({
-  tracks,
-  activities,
-  goals,
   onNotification,
 }) => {
   const [config, setConfig] = useState<GitHubConfig | null>(null);
@@ -217,44 +208,16 @@ export const GitHubIntegrationView: React.FC<Props> = ({
     setSyncStatus('Synchronizing files to GitHub...');
 
     try {
-      const result = await GitHubService.syncProgressToGitHub(
-        config,
-        tracks,
-        activities,
-        goals
-      );
-
-      if (result.success) {
-        const nowIso = new Date().toISOString();
-        const updatedConfig: GitHubConfig = {
-          ...config,
-          lastSyncAt: nowIso,
-          lastSyncCommitSha: result.lastCommitSha || config.lastSyncCommitSha,
-          lastSyncCommitUrl: result.lastCommitUrl || config.lastSyncCommitUrl,
-        };
-        await StorageService.saveGitHubConfig(updatedConfig);
-        setConfig(updatedConfig);
-
-        // Record history
-        if (result.commitsCreated > 0) {
-          const record: GitHubCommitRecord = {
-            id: `gh-manual-${Date.now()}`,
-            timestamp: nowIso,
-            commitSha: result.lastCommitSha || 'sync',
-            commitUrl: result.lastCommitUrl || config.selectedRepo.html_url,
-            commitMessage: result.message,
-            filesChanged: result.filesUpdated,
-            status: 'success',
-          };
-          await StorageService.saveGitHubCommitRecord(record);
-          setHistory([record, ...history]);
-        }
-
-        setSyncStatus(result.message);
-        if (onNotification) onNotification(result.message);
-      } else {
-        setSyncStatus(`Sync failed: ${result.message}`);
-      }
+      const response = await chrome.runtime.sendMessage({ type: 'SYNC_GITHUB' });
+      if (!response?.result) throw new Error(response?.error || 'Unable to start GitHub sync.');
+      const [updatedConfig, updatedHistory] = await Promise.all([
+        StorageService.getGitHubConfig(), StorageService.getGitHubHistory(),
+      ]);
+      setConfig(updatedConfig);
+      setHistory(updatedHistory);
+      const result = response.result;
+      setSyncStatus(result.success ? result.message : `Sync failed: ${result.message}`);
+      if (result.success) onNotification?.(result.message);
     } catch (err: any) {
       setSyncStatus(`Sync error: ${err.message}`);
     } finally {
