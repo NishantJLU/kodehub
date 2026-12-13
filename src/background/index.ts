@@ -1,4 +1,4 @@
-import { mergeCompletedPractices, type CompletedPractice } from '../utils/completedPractices';
+import { completedPracticeKey, mergeCompletedPractices, type CompletedPractice, type CompletedPracticeReceipt } from '../utils/completedPractices';
 import { getStorageItem, setStorageItem } from '../services/storage.service';
 // KodeHub Background Service Worker (Manifest V3)
 import { TrackProgress, SyncResult, GitHubConfig } from '../types';
@@ -328,8 +328,16 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
       }
       if (changed) await setStorageItem('completedPractices', merged);
       const config = await StorageService.getGitHubConfig();
-      if (changed || config?.lastSyncStatus === 'failed') {
-        await triggerGitHubAutoSync(await StorageService.getTracks(), 'completed-practices');
+      const repo = config?.selectedRepo;
+      if (config?.autoSync && config.token && repo) {
+        const branch = config.branch || repo.default_branch || 'main';
+        const receipt = await getStorageItem<CompletedPracticeReceipt | null>(
+          `completedPracticeReceipt:${repo.full_name}:${branch}`, null,
+        );
+        const published = new Set(receipt?.practices.map(completedPracticeKey));
+        if (merged.some((practice) => !published.has(completedPracticeKey(practice)))) {
+          await triggerGitHubAutoSync(await StorageService.getTracks(), 'completed-practices');
+        }
       }
       sendResponse({ status: 'ok' });
     }).catch((error) => {

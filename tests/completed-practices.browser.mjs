@@ -34,7 +34,7 @@ try {
   await worker.evaluate(() => chrome.storage.local.set({
     githubConfig: {
       token: 'fixture-only',
-      autoSync: true,
+      autoSync: false,
       selectedRepo: { name: 'progress', full_name: 'fixture/progress', default_branch: 'main' },
     },
   }));
@@ -44,6 +44,14 @@ try {
   const dashboard = await browser.newPage();
   const extensionId = new URL(worker.url()).hostname;
   await dashboard.goto(`chrome-extension://${extensionId}/dashboard.html?tab=completed`);
+  await dashboard.getByText('0 of 3 published', { exact: false }).waitFor();
+  assert.equal(files.has('README.md'), false);
+  await worker.evaluate(async () => {
+    const { githubConfig } = await chrome.storage.local.get('githubConfig');
+    await chrome.storage.local.set({ githubConfig: { ...githubConfig, autoSync: true } });
+  });
+  // Revisit the same completed cards without changing the DOM.
+  await practice.evaluate(() => window.dispatchEvent(new Event('focus')));
   await dashboard.getByText('3 of 3 published', { exact: false }).waitFor();
   await practice.evaluate(() => {
     const template = document.querySelector('#new-practice');

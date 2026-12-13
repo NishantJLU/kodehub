@@ -572,7 +572,11 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
         childList: true, subtree: true, characterData: true,
         attributes: true, attributeFilter: ['class', 'hidden', 'style', 'aria-selected'],
       });
-      window.addEventListener('focus', scan);
+      window.addEventListener('focus', () => {
+        // A previous scan may have saved entries without publishing them.
+        lastSent = '';
+        scan();
+      });
       scan();
     }
 
