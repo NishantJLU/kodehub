@@ -1,3 +1,4 @@
+import { sameSolutionDestination, solutionDirectory, type PracticeSolution } from '../utils/practiceSolutions';
 import { completedPracticeMarkdown, type CompletedPractice, type CompletedPracticeReceipt } from '../utils/completedPractices';
 import { getStorageItem, setStorageItem } from './storage.service';
 // KodeHub GitHub Integration Service
@@ -255,7 +256,8 @@ export function generateReadmeMarkdown(
   activities: DailyActivity[],
   goals: LearningGoals,
   lastSyncedAt?: string,
-  completedPractices?: string
+  completedPractices?: string,
+  hasSavedSolutions = false
 ): string {
   const now = new Date();
   const streak = calculateStreak(activities, now);
@@ -331,7 +333,7 @@ This journal records KodeKloud Engineer practice using KodeHub. Open the **Compl
 
 ---
 
-${completedPractices?.trim() ? `${completedPractices.trim()}\n\n---\n\n` : ''}### 📊 Overall Progress
+${completedPractices?.trim() ? `${completedPractices.trim()}\n\n---\n\n` : ''}${hasSavedSolutions ? '### Practice solutions\n\n[Browse published solutions](./Solutions/)\n\n---\n\n' : ''}### 📊 Overall Progress
 
 | Course | Completed | Total | Pending | Progress | Status |
 | :--- | :---: | :---: | :---: | :--- | :---: |
@@ -986,6 +988,8 @@ export const GitHubService = {
     const owner = config.selectedRepo.full_name.split('/')[0];
     const repo = config.selectedRepo.name;
     const branch = config.branch || config.selectedRepo.default_branch || 'main';
+    const solutions = (await getStorageItem<PracticeSolution[]>('practiceSolutions', []))
+      .filter((solution) => sameSolutionDestination(solution.destination, { repo: config.selectedRepo!.full_name, branch }));
     const nowIso = new Date().toISOString();
 
     // Step A: Perform safe migration of legacy repository paths (Start/, progress/, etc.)
@@ -1016,6 +1020,25 @@ export const GitHubService = {
 
     const filesToSync: { path: string; content: string; message: string }[] = [];
 
+    for (const solution of solutions) {
+      const directory = solutionDirectory(solution);
+      const title = solution.title.replace(/[<>&]/g, (character) =>
+        ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[character] ?? character);
+      const source = solution.sourceUrl ? `\n[Open practice](<${solution.sourceUrl}>)\n` : '';
+      filesToSync.push(
+        {
+          path: `${directory}/README.md`,
+          content: `# ${title}\n\nSaved ${solution.savedAt.slice(0, 10)}.\n${source}\n[View solution](./solution.${solution.format})\n`,
+          message: 'KodeHub: Add practice solution details',
+        },
+        {
+          path: `${directory}/solution.${solution.format}`,
+          content: solution.content,
+          message: 'KodeHub: Add practice solution',
+        },
+      );
+    }
+
     // Read preserved completions from the same snapshot used as the commit parent.
     const branchPath = branch.split('/').map(encodeURIComponent).join('/');
     const ref = await githubFetch(`/repos/${owner}/${repo}/git/ref/heads/${branchPath}`, config.token);
@@ -1043,7 +1066,7 @@ export const GitHubService = {
     // 1. Root README.md
     filesToSync.push({
       path: 'README.md',
-      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, completedMarkdown),
+      content: generateReadmeMarkdown(activeTracks, activeActivities, goals, nowIso, completedMarkdown, solutions.length > 0),
       message: 'KodeHub: Update learning dashboard and course progress',
     });
 
@@ -1257,6 +1280,16 @@ export const GitHubService = {
       message: 'KodeHub: Update monthly learning trends',
     });
 
+    const markPublishedSolutions = async (publishedFiles: string[]) => {
+      const published = new Set(publishedFiles);
+      const synced = solutions.filter((solution) => {
+        const directory = solutionDirectory(solution);
+        return published.has(`${directory}/README.md`) &&
+          published.has(`${directory}/solution.${solution.format}`);
+      });
+      await Promise.all(synced.map((solution) => setStorageItem(`publishedSolution:${solution.id}`, true)));
+    };
+
     let batched: GitHubSyncResult | null;
     try {
       // The Contents API handles the first commit in an empty repository.
@@ -1266,6 +1299,7 @@ export const GitHubService = {
       return { success: false, error: message, message, commitsCreated: 0, filesUpdated: [], filesSkipped: [] };
     }
     if (batched) {
+      await markPublishedSolutions([...batched.filesUpdated, ...batched.filesSkipped]);
       if (observedPractices.length) {
         const receiptKey = `completedPracticeReceipt:${owner}/${repo}:${branch}`;
         const previous = await getStorageItem<CompletedPracticeReceipt | null>(receiptKey, null);
@@ -1314,6 +1348,8 @@ export const GitHubService = {
         console.warn(`[KodeHub GitHub] Error syncing ${item.path}:`, fileErr);
       }
     }
+
+    await markPublishedSolutions([...filesUpdated, ...filesSkipped]);
 
     if (observedPractices.length && !failedFiles.some((path) =>
       path === 'README.md' || path === 'COMPLETED-PRACTICES.md')) {

@@ -63,14 +63,16 @@ import { GitHubIntegrationView } from '../components/GitHubIntegrationView';
 
 import { CompletedPracticesView } from '../components/CompletedPracticesView';
 
-type Tab = 'overview' | 'log' | 'analytics' | 'courses' | 'completed' | 'goals' | 'github' | 'settings';
+import { PracticeSolutionsView } from '../components/PracticeSolutionsView';
+
+type Tab = 'overview' | 'log' | 'analytics' | 'courses' | 'completed' | 'solutions' | 'goals' | 'github' | 'settings';
 
 export const DashboardApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab') as Tab;
-      if (tabParam && ['overview', 'log', 'analytics', 'courses', 'completed', 'goals', 'github', 'settings'].includes(tabParam)) {
+      if (tabParam && ['overview', 'log', 'analytics', 'courses', 'completed', 'solutions', 'goals', 'github', 'settings'].includes(tabParam)) {
         return tabParam;
       }
     }
@@ -321,6 +323,18 @@ export const DashboardApp: React.FC = () => {
             </button>
 
             <button
+              type="button"
+              onClick={() => setActiveTab('solutions')}
+              aria-current={activeTab === 'solutions' ? 'page' : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
+                activeTab === 'solutions' ? 'bg-copper-600 text-white' : 'text-stone-400 hover:text-stone-200'
+              }`}
+            >
+              <Code2 className="w-4 h-4 shrink-0" />
+              <span>Solutions</span>
+            </button>
+
+            <button
               onClick={() => setActiveTab('goals')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${
                 activeTab === 'goals'
@@ -386,6 +400,7 @@ export const DashboardApp: React.FC = () => {
               {activeTab === 'analytics' && 'Learning Analytics & Trends'}
               {activeTab === 'courses' && 'Active Courses & Certifications'}
               {activeTab === 'completed' && 'Completed Practices'}
+              {activeTab === 'solutions' && 'Solutions'}
               {activeTab === 'goals' && 'Learning Goals & Targets'}
               {activeTab === 'github' && 'GitHub Repository Synchronization'}
               {activeTab === 'settings' && 'Data Management & Extension Settings'}
@@ -925,6 +940,7 @@ export const DashboardApp: React.FC = () => {
           )}
 
           {activeTab === 'completed' && <CompletedPracticesView />}
+          {activeTab === 'solutions' && <PracticeSolutionsView />}
 
           {/* ===================== TAB: GITHUB INTEGRATION ===================== */}
           {activeTab === 'github' && (

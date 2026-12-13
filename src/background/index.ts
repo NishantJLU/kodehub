@@ -1,3 +1,7 @@
+import {
+  getSolutionDestination, sameSolutionDestination, solutionFormats, solutionSourceUrl,
+  type PracticeSolution, type SolutionFormat,
+} from '../utils/practiceSolutions';
 import { completedPracticeKey, mergeCompletedPractices, type CompletedPractice, type CompletedPracticeReceipt } from '../utils/completedPractices';
 import { getStorageItem, setStorageItem } from '../services/storage.service';
 // KodeHub Background Service Worker (Manifest V3)
@@ -304,6 +308,7 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged)
 }
 
 let completedPracticeSync = Promise.resolve();
+let solutionSaves = Promise.resolve();
 
 // Extension Message Listener
 if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
@@ -343,6 +348,45 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage)
     }).catch((error) => {
       console.warn('[KodeHub] Completed practice sync failed:', error);
       sendResponse({ status: 'error' });
+    });
+    return true;
+  }
+
+  if (message.type === 'SAVE_PRACTICE_SOLUTION' && _sender.url?.startsWith(chrome.runtime.getURL(''))) {
+    solutionSaves = solutionSaves.then(async () => {
+      const draft = message.solution;
+      const title = typeof draft?.title === 'string' ? draft.title.trim().replace(/\s+/g, ' ') : '';
+      if (!title || title.length > 120 || typeof draft.content !== 'string' ||
+          !draft.content.trim() || draft.content.length > 64000 ||
+          !Object.hasOwn(solutionFormats, draft.format)) {
+        sendResponse({ status: 'error', error: 'Enter a title, a supported format, and up to 64,000 characters.' });
+        return;
+      }
+      const config = await StorageService.getGitHubConfig();
+      const destination = getSolutionDestination(config);
+      if (draft.destination && (!destination || !sameSolutionDestination(draft.destination, destination))) {
+        sendResponse({ status: 'error', error: 'The GitHub destination changed. Review it before saving.' });
+        return;
+      }
+      const solution: PracticeSolution = {
+        id: crypto.randomUUID(),
+        title,
+        format: draft.format as SolutionFormat,
+        content: draft.content,
+        sourceUrl: solutionSourceUrl(draft.sourceUrl),
+        savedAt: new Date().toISOString(),
+        destination: draft.destination ? destination : undefined,
+      };
+      const existing = await getStorageItem<PracticeSolution[]>('practiceSolutions', []);
+      await setStorageItem('practiceSolutions', [solution, ...existing]);
+      if (solution.destination && config?.autoSync) {
+        await triggerGitHubAutoSync(await StorageService.getTracks(), 'practice-solution')
+          .catch((error) => console.warn('[KodeHub] Solution sync failed:', error));
+      }
+      sendResponse({ status: 'ok' });
+    }).catch((error) => {
+      console.warn('[KodeHub] Solution save or sync failed:', error);
+      sendResponse({ status: 'error', error: 'Could not save the solution. Try again.' });
     });
     return true;
   }

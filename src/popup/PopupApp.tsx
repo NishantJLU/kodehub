@@ -1,3 +1,4 @@
+import { solutionSourceUrl } from '../utils/practiceSolutions';
 import { PracticeSummary } from '../components/PracticeSummary';
 import React, { useEffect, useState } from 'react';
 import {
@@ -350,6 +351,25 @@ export const PopupApp: React.FC = () => {
     }
   };
 
+  const openSolutions = async () => {
+    const params = new URLSearchParams({ tab: 'solutions' });
+    if (typeof chrome !== 'undefined' && chrome.tabs) {
+      try {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        const source = solutionSourceUrl(tab?.url ?? '');
+        if (source) {
+          params.set('source', source);
+          if (tab.title) params.set('title', tab.title.slice(0, 120));
+        }
+      } catch {
+        // The form can also be opened without a practice link.
+      }
+      await chrome.tabs.create({ url: chrome.runtime.getURL(`dashboard.html?${params}`) });
+    } else {
+      window.open(`/dashboard.html?${params}`, '_blank');
+    }
+  };
+
   const handlePushGitHub = () => {
     if (typeof chrome === 'undefined' || isGitHubSyncing) return;
     setIsGitHubSyncing(true);
@@ -574,6 +594,14 @@ export const PopupApp: React.FC = () => {
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Log Activity</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={openSolutions}
+          className="rounded-xl border border-[#403b35] bg-[#2a2724] px-2 py-2 text-xs text-stone-300 hover:text-white"
+        >
+          Save solution
         </button>
 
         <button

@@ -73,6 +73,7 @@ try {
   const practice = await browser.newPage();
   await practice.goto('https://engineer.kodekloud.com/practice');
   const dashboard = await browser.newPage();
+  dashboard.setDefaultTimeout(15000);
   const extensionId = new URL(worker.url()).hostname;
   await dashboard.goto(`chrome-extension://${extensionId}/dashboard.html?tab=completed`);
   await dashboard.getByText('0 of 3 published', { exact: false }).waitFor();
@@ -97,6 +98,29 @@ try {
   assert.equal(readme.match(/\| Git \(Level 1\) \| 2026-12-05 \|/g)?.length, 1);
   assert.match(readme, /\| 100 Days of Cloud \(AWS\) \| 2026-12-09 \|/);
   assert.match(readme, /\| AI \(Level 1\) \| 2026-12-02 \|/);
+  await dashboard.goto(`chrome-extension://${extensionId}/dashboard.html?tab=solutions&source=${encodeURIComponent('https://app.kodekloud.com/learn/course/example?token=fixture')}`);
+  const saveSolution = dashboard.getByRole('button', { name: 'Save solution', exact: true });
+  const editor = dashboard.getByLabel('Code, commands, or notes');
+  await dashboard.getByLabel('Practice title').fill('Private scratchpad');
+  await editor.fill('Local only.');
+  await saveSolution.click();
+  await dashboard.getByText('Markdown notes · Local only').waitFor();
+
+  await dashboard.getByLabel('Practice title').fill('Read file permissions');
+  await dashboard.getByLabel('Format', { exact: true }).selectOption('sh');
+  await editor.fill('stat example.txt\n');
+  await dashboard.getByRole('checkbox', { name: /Include on GitHub/ }).check();
+  await saveSolution.click();
+  await dashboard.getByText('Shell · Published').waitFor();
+  assert.equal(commits, 3);
+  const uploaded = [...files].filter(([path]) => path.startsWith('Solutions/'));
+  assert.equal(uploaded.length, 2);
+  const solutionFile = uploaded.find(([path]) => path.endsWith('/solution.sh'));
+  const solutionReadme = uploaded.find(([path]) => path.endsWith('/README.md'));
+  assert.equal(solutionFile?.[1], 'stat example.txt\n');
+  assert.match(solutionReadme?.[1] ?? '', /https:\/\/app.kodekloud.com\/learn\/course\/example>/);
+  assert.match(files.get('README.md'), /Browse published solutions/);
+  console.log('Solution save and automatic GitHub upload passed.');
   console.log('Completed-tab browser test passed.');
 } finally {
   await browser.close();

@@ -56,6 +56,12 @@ Select the destination under **Target Progress Repository**. Use **Push to GitHu
 
 GitHub lists these records under **Completed practices**, above the active-track task totals. Repeat scans preserve existing records and merge entries by practice name and completion date. Use the dashboard’s **Published** status to confirm that KodeHub verified the push. [Example completed practices](https://github.com/NishantJLU/kodekloud-progress#completed-practices)
 
+## Save practice solutions
+
+Open **Save solution** from the popup or **Solutions** from the dashboard. When opened from a KodeKloud tab, the form includes the practice link. Enter your title and paste your own code, commands, or notes.
+
+Solutions are saved locally by default. To publish one, select **Include on GitHub** and review the repository and branch before saving. With **Automatic GitHub Push** enabled, KodeHub queues the upload as soon as you save. You can also use **Push pending solutions**. Each published entry has a folder under `Solutions/` with its original file and a short README.
+
 ## Development
 
 The popup and dashboard use React and TypeScript. A Manifest V3 content script reads the practice page, and the background worker compares snapshots, updates the badge, and coordinates GitHub pushes.
