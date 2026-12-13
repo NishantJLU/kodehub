@@ -873,6 +873,90 @@ export const GitHubService = {
     };
   },
 
+  async uploadProgressCommit(
+    token: string,
+    repository: string,
+    branch: string,
+    parent: string,
+    files: { path: string; content: string }[],
+  ): Promise<GitHubSyncResult> {
+    const base = `/repos/${repository}/git`;
+    const branchPath = branch.split('/').map(encodeURIComponent).join('/');
+    const current = await githubFetch(`${base}/commits/${parent}`, token);
+    const baseTree = current.data?.tree?.sha;
+    if (!current.res.ok || !baseTree) {
+      throw new Error(current.data?.message || 'Could not read the GitHub commit');
+    }
+
+    const tree = await githubFetch(`${base}/trees/${baseTree}?recursive=1`, token);
+    if (!tree.res.ok || !Array.isArray(tree.data?.tree)) {
+      throw new Error(tree.data?.message || 'Could not read the GitHub file tree');
+    }
+    const blobs = new Map<string, string>(tree.data.tree
+      .filter((entry: { type: string }) => entry.type === 'blob')
+      .map((entry: { path: string; sha: string }) => [entry.path, entry.sha]));
+    const filesUpdated: string[] = [];
+    const filesSkipped: string[] = [];
+    const changes = [];
+    const uniqueFiles = new Map(files.map((file) => [file.path, file.content]));
+    const encoder = new TextEncoder();
+
+    for (const [path, content] of uniqueFiles) {
+      const size = encoder.encode(content).length;
+      const blob = encoder.encode(`blob ${size}\0${content}`);
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', blob));
+      const sha = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      if (blobs.get(path) === sha) {
+        filesSkipped.push(path);
+      } else {
+        changes.push({ path, mode: '100644', type: 'blob', content });
+        filesUpdated.push(path);
+      }
+    }
+
+    if (!changes.length) {
+      return { success: true, message: 'Repository is already up to date',
+        commitsCreated: 0, filesUpdated, filesSkipped, rateLimit: tree.rateLimit };
+    }
+
+    const updatedTree = await githubFetch(`${base}/trees`, token, {
+      method: 'POST',
+      body: JSON.stringify({ base_tree: baseTree, tree: changes }),
+    });
+    if (!updatedTree.res.ok || !updatedTree.data?.sha) {
+      throw new Error(updatedTree.data?.message || 'Could not create the progress file tree');
+    }
+
+    const commit = await githubFetch(`${base}/commits`, token, {
+      method: 'POST',
+      body: JSON.stringify({
+        tree: updatedTree.data.sha, parents: [parent], message: 'KodeHub: Sync learning progress',
+      }),
+    });
+    if (!commit.res.ok || !commit.data?.sha) {
+      throw new Error(commit.data?.message || 'Could not create the progress commit');
+    }
+
+    const updatedRef = await githubFetch(`${base}/refs/heads/${branchPath}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify({ sha: commit.data.sha, force: false }),
+    });
+    if (!updatedRef.res.ok) {
+      throw new Error(updatedRef.data?.message || 'Could not update the GitHub branch. Retry the sync.');
+    }
+
+    return {
+      success: true,
+      message: `Successfully pushed ${filesUpdated.length} file update(s) to ${repository}`,
+      commitsCreated: 1,
+      filesUpdated,
+      filesSkipped,
+      lastCommitSha: commit.data.sha,
+      lastCommitUrl: commit.data.html_url,
+      rateLimit: updatedRef.rateLimit,
+    };
+  },
+
   /**
    * Authoritative LeetHub-Style Multi-File Synchronizer:
    * Commits the clean, organized repository structure:
@@ -932,9 +1016,18 @@ export const GitHubService = {
 
     const filesToSync: { path: string; content: string; message: string }[] = [];
 
+    // Read preserved completions from the same snapshot used as the commit parent.
+    const branchPath = branch.split('/').map(encodeURIComponent).join('/');
+    const ref = await githubFetch(`/repos/${owner}/${repo}/git/ref/heads/${branchPath}`, config.token);
+    const parent: string | undefined = ref.data?.object?.sha;
+    if ((!ref.res.ok || !parent) && ref.res.status !== 404 && ref.res.status !== 409) {
+      const message = ref.data?.message || 'Could not read the GitHub branch';
+      return { success: false, error: message, message, commitsCreated: 0, filesUpdated: [], filesSkipped: [] };
+    }
+
     // Keep manually recorded completions independent of the active practice snapshot.
     const completedPractices = await this.getFileShaAndContent(
-      config.token, owner, repo, 'COMPLETED-PRACTICES.md', branch
+      config.token, owner, repo, 'COMPLETED-PRACTICES.md', parent ?? branch
     );
 
     const observedPractices = await getStorageItem<CompletedPractice[]>('completedPractices', []);
@@ -1163,6 +1256,26 @@ export const GitHubService = {
       content: monthlyJson,
       message: 'KodeHub: Update monthly learning trends',
     });
+
+    let batched: GitHubSyncResult | null;
+    try {
+      // The Contents API handles the first commit in an empty repository.
+      batched = parent ? await this.uploadProgressCommit(config.token, `${owner}/${repo}`, branch, parent, filesToSync) : null;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'GitHub progress upload failed';
+      return { success: false, error: message, message, commitsCreated: 0, filesUpdated: [], filesSkipped: [] };
+    }
+    if (batched) {
+      if (observedPractices.length) {
+        const receiptKey = `completedPracticeReceipt:${owner}/${repo}:${branch}`;
+        const previous = await getStorageItem<CompletedPracticeReceipt | null>(receiptKey, null);
+        await setStorageItem(receiptKey, {
+          practices: observedPractices,
+          commitUrl: batched.lastCommitUrl ?? previous?.commitUrl,
+        });
+      }
+      return batched;
+    }
 
     // Commit all files across GitHub repository
     const filesUpdated: string[] = [];

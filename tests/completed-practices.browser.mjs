@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -11,6 +12,11 @@ const browser = await chromium.launchPersistentContext('', {
 });
 try {
   const files = new Map();
+  let staged = [];
+  let head = 'initial';
+  let commits = 0;
+  const pathsByCommit = [];
+  const blobSha = (content) => createHash('sha1').update(`blob ${Buffer.byteLength(content)}\0${content}`).digest('hex');
   await browser.route('https://engineer.kodekloud.com/practice', (route) =>
     route.fulfill({ contentType: 'text/html', body: fixture }));
   await browser.route('https://api.github.com/**', async (route) => {
@@ -21,12 +27,37 @@ try {
       'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, PUT, OPTIONS',
       'access-control-allow-headers': '*',
     } });
-    if (request.method() === 'PUT' && path) {
-      files.set(path, request.postDataJSON().content);
-      return json({ commit: { sha: 'fixture', html_url: 'https://github.com/fixture/progress/commit/fixture' } }, 201);
+    const endpoint = new URL(request.url()).pathname;
+    if (endpoint.endsWith('/git/ref/heads/main')) return json({ object: { sha: head } });
+    if (request.method() === 'GET' && endpoint.endsWith(`/git/commits/${head}`)) return json({ tree: { sha: head } });
+    if (request.method() === 'GET' && endpoint.includes('/git/trees/')) {
+      return json({ tree: [...files].map(([filePath, content]) => ({
+        path: filePath, type: 'blob', sha: blobSha(content),
+      })) });
     }
-    if (path && files.has(path)) return json({ sha: 'fixture', content: files.get(path), encoding: 'base64' });
-    if (request.url().includes('/git/trees/')) return json({ tree: [] });
+    if (endpoint.endsWith('/git/trees') && request.method() === 'POST') {
+      const payload = request.postDataJSON();
+      assert.equal(payload.base_tree, head);
+      staged = payload.tree;
+      return json({ sha: 'staged-tree' }, 201);
+    }
+    if (endpoint.endsWith('/git/commits') && request.method() === 'POST') {
+      assert.deepEqual(request.postDataJSON().parents, [head]);
+      return json({ sha: `commit-${commits + 1}`, html_url: 'https://github.com/fixture/progress/commit/fixture' }, 201);
+    }
+    if (endpoint.endsWith('/git/refs/heads/main') && request.method() === 'PATCH') {
+      assert.equal(request.postDataJSON().force, false);
+      for (const { path: filePath, content } of staged) files.set(filePath, content);
+      head = request.postDataJSON().sha;
+      pathsByCommit.push(staged.map((file) => file.path));
+      commits++;
+      return json({ object: { sha: head } });
+    }
+    assert.notEqual(request.method(), 'PUT', 'Routine sync should avoid per-file writes');
+    if (path && files.has(path)) {
+      const content = files.get(path);
+      return json({ sha: blobSha(content), content: Buffer.from(content).toString('base64'), encoding: 'base64' });
+    }
     if (request.url().endsWith('/rate_limit')) return json({});
     return json({ message: 'Not found' }, 404);
   });
@@ -58,7 +89,9 @@ try {
     template.parentElement.append(template.content.cloneNode(true));
   });
   await dashboard.getByText('4 of 4 published', { exact: false }).waitFor();
-  const readme = Buffer.from(files.get('README.md'), 'base64').toString('utf8');
+  assert.equal(commits, 2);
+  assert.ok(pathsByCommit.every((paths) => paths.includes('README.md') && paths.includes('COMPLETED-PRACTICES.md')));
+  const readme = files.get('README.md');
   assert.match(readme, /### Completed practices/);
   assert.match(readme, /\| Linux \(Level 4\) \| 2026-12-10 \|/);
   assert.equal(readme.match(/\| Git \(Level 1\) \| 2026-12-05 \|/g)?.length, 1);
