@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { processSyncSnapshots, generateStableTrackId } from '../src/services/sync.service';
+import { processSyncSnapshots, generateStableTrackId, reconcileCourseSnapshots } from '../src/services/sync.service';
 import { StorageService } from '../src/services/storage.service';
 import { calculateProgressMetrics, isValidCourseTitle } from '../src/utils/progressCalculator';
 import { generateCourseDirName, GitHubService } from '../src/services/github.service';
@@ -43,6 +43,42 @@ describe('KodeHub Comprehensive Synchronization & Accuracy Suite', () => {
     expect(result.newActivities[0].activityType).toBe('task');
     expect(result.newActivities[0].source).toBe('verified_platform');
     expect(result.updatedSnapshots[mlopsId].completedTasks).toBe(20);
+  });
+
+  it('keeps one course ID and removes only history covered by the canonical course', () => {
+    const canonical = {
+      trackId: 'track-kubernetes', trackName: 'Kubernetes', courseId: '64071c29b96f0ca872c7ae29',
+      completedTasks: 12, totalTasks: 14, pendingTasks: 2, lastSyncedAt: '2026-12-15T00:00:00Z',
+    };
+    const alias = {
+      ...canonical, trackId: 'track-deploy-pods', trackName: 'Deploy Pods',
+    };
+    const activity = (track: TrackProgress, start: number, end: number): DailyActivity => ({
+      id: `act-sync-${track.trackId}-${start}-to-${end}`, trackId: track.trackId,
+      courseName: track.trackName, quantity: end - start, source: 'verified_platform',
+      activityType: 'task', completedAt: canonical.lastSyncedAt,
+    });
+    const stored = [canonical, alias];
+    const canonicalHistory = [activity(canonical, 9, 10), activity(canonical, 10, 12)];
+    const result = reconcileCourseSnapshots([alias, canonical], stored, [
+      ...canonicalHistory, activity(alias, 9, 12),
+    ]);
+    expect(result.tracks).toEqual([canonical]);
+    expect([...result.duplicateIds]).toEqual([alias.trackId]);
+    expect(reconcileCourseSnapshots([canonical], stored, [
+      ...canonicalHistory, activity(alias, 8, 12),
+    ]).duplicateIds.size).toBe(0);
+  });
+
+  it('does not record completions again after a temporary counter drop', () => {
+    const track = {
+      trackId: 'track-kubernetes', trackName: 'Kubernetes', completedTasks: 12,
+      totalTasks: 14, pendingTasks: 2, lastSyncedAt: '2026-12-15T00:00:00Z',
+    };
+    const baseline = processSyncSnapshots([track], {}).updatedSnapshots;
+    const lower = processSyncSnapshots([{ ...track, completedTasks: 11 }], baseline);
+    expect(processSyncSnapshots([track], lower.updatedSnapshots).newCompletionsCount).toBe(0);
+    expect(processSyncSnapshots([{ ...track, completedTasks: 13 }], lower.updatedSnapshots).newCompletionsCount).toBe(1);
   });
 
   // TEST 2 — Repeated synchronization

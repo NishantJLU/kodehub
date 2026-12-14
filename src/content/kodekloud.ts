@@ -218,6 +218,9 @@ export function discoverVisibleTracksWithDiagnostics(
 
   for (const el of candidates) {
     const htmlEl = el as any;
+    // A practice task row can sit above a course's progress text in an expanded
+    // panel. Only the course header itself can name a verified snapshot.
+    if (confirmedOnly && !htmlEl.matches?.('button, [role="button"], [data-course-id], [data-track-id]')) continue;
     if (typeof htmlEl.getClientRects === 'function' && !htmlEl.getClientRects().length) continue;
     // A visible collapsed card can still carry its progress in the collapsed body.
     const text = htmlEl.innerText ||
@@ -247,7 +250,8 @@ export function discoverVisibleTracksWithDiagnostics(
     const unlockedMatch = metricsText.match(/(?:^|\s)(\d+)\s+Unlocked\b/i);
     const lockedMatch = metricsText.match(/(?:^|\s)(\d+)\s+Locked\b/i);
     const completed = parseInt(completedMatch?.[1] ?? progressMatch[1], 10);
-    if (confirmedOnly && completed > rawTotal) continue;
+    if (confirmedOnly && (completed > rawTotal ||
+        (pendingMatch && completed + Number(pendingMatch[1]) !== rawTotal))) continue;
     const pending = pendingMatch ? parseInt(pendingMatch[1], 10) : Math.max(0, rawTotal - completed);
     const unlocked = unlockedMatch ? parseInt(unlockedMatch[1], 10) : undefined;
     const locked = lockedMatch ? parseInt(lockedMatch[1], 10) : undefined;
@@ -267,6 +271,7 @@ export function discoverVisibleTracksWithDiagnostics(
       if (control && !/Progress:\s*\d+/i.test(control.innerText ?? '')) continue;
       const raw = h.textContent?.trim() || '';
       const cleaned = cleanTrackTitle(raw);
+      if (confirmedOnly && !text.slice(0, progressMatch.index).includes(raw)) continue;
       if (isValidCourseTitle(cleaned) && !cleaned.toLowerCase().includes('progress')) {
         trackName = cleaned;
         break;
@@ -274,7 +279,7 @@ export function discoverVisibleTracksWithDiagnostics(
     }
 
     // Traverse upwards to parent card container if title not found locally
-    if (!trackName) {
+    if (!confirmedOnly && !trackName) {
       let parent: any = htmlEl.parentElement;
       let depth = 0;
       while (parent && parent !== document.body && depth < 5) {

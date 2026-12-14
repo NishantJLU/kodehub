@@ -205,9 +205,9 @@ try {
   };
   await practice.evaluate(() => {
     document.querySelector('#mlops-completed-counter').hidden = false;
-    document.querySelector('#mlops-completed').textContent = '40';
-    document.querySelector('#mlops-count').textContent = '40';
-    document.querySelector('#mlops-pending').textContent = '60';
+    document.querySelector('#mlops-completed').textContent = '37';
+    document.querySelector('#mlops-count').textContent = '37';
+    document.querySelector('#mlops-pending').textContent = '63';
   });
   await waitFor(() => reachedPatch);
   try {
@@ -218,10 +218,12 @@ try {
   } finally {
     releasePatch();
   }
-  await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 40);
+  await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 37);
   await waitFor(async () => (await readStorage('githubConfig')).lastSyncStatus === 'success');
   await practice.waitForTimeout(450);
   assert.equal(commits, 5);
+  assert.deepEqual((await readStorage('activities')).map(({ quantity }) => quantity), [1]);
+  assert.deepEqual((await readStorage('tracks')).map(({ trackName }) => trackName), ['100 Days of MLOps']);
   assert.equal(branchReads.length, 6);
   await practice.evaluate(() => {
     document.querySelector('#mlops-completed').textContent = '42';
@@ -230,7 +232,7 @@ try {
   });
   await waitFor(() => JSON.parse(files.get(mlopsPath)).completedTasks === 42);
   const activities = await readStorage('activities');
-  assert.deepEqual(activities.map((activity) => [activity.courseName, activity.quantity]), [["100 Days of MLOps", 2], ["100 Days of MLOps", 4]]);
+  assert.deepEqual(activities.map((activity) => [activity.courseName, activity.quantity]), [['100 Days of MLOps', 5], ['100 Days of MLOps', 1]]);
   await practice.evaluate(() => window.dispatchEvent(new Event('focus')));
   await waitFor(async () => (await readStorage('lastSyncResult')).newActivitiesCount === 0);
   assert.deepEqual(await readStorage('activities'), activities);

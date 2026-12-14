@@ -235,6 +235,7 @@ describe('KodeKloud Content Script - Dynamic Course Discovery & Validation', () 
         // Second call: loaded cards appear
         return [
           {
+            matches: () => true,
             innerText: '100 Days of MLOps\nProgress: 14/100 Tasks\n14 Completed 86 Pending',
             querySelector: (s: string) => (s.includes('title') ? { textContent: '100 Days of MLOps' } : null),
             parentElement: null,

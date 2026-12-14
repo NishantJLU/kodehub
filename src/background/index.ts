@@ -7,7 +7,7 @@ import { getStorageItem, setStorageItem } from '../services/storage.service';
 // KodeHub Background Service Worker (Manifest V3)
 import { TrackProgress, SyncResult, GitHubSyncResult } from '../types';
 import { StorageService } from '../services/storage.service';
-import { processSyncSnapshots } from '../services/sync.service';
+import { processSyncSnapshots, reconcileCourseSnapshots } from '../services/sync.service';
 import { GitHubService } from '../services/github.service';
 import { calculateDailyStats } from '../utils/analyticsCalculator';
 
@@ -179,28 +179,35 @@ export async function handleVerifiedSync(
     const [previousSnapshots, previousTracks, activities] = await Promise.all([
       StorageService.getTrackSnapshots(), StorageService.getTracks(), StorageService.getActivities(),
     ]);
-    const syncOutcome = processSyncSnapshots(incomingTracks, previousSnapshots, { timestamp: now });
-    const mergedTracks = new Map(previousTracks.map((track) => [track.trackId, track]));
-    let tracksChanged = false;
-    for (const track of incomingTracks) {
+    const reconciliation = reconcileCourseSnapshots(incomingTracks, previousTracks, activities);
+    const { duplicateIds, tracks: verifiedTracks } = reconciliation;
+    for (const id of duplicateIds) delete previousSnapshots[id];
+    const syncOutcome = processSyncSnapshots(verifiedTracks, previousSnapshots, { timestamp: now });
+    const mergedTracks = new Map(previousTracks.filter((track) => !duplicateIds.has(track.trackId))
+      .map((track) => [track.trackId, track]));
+    let tracksChanged = duplicateIds.size > 0;
+    for (const track of verifiedTracks) {
       const previous = mergedTracks.get(track.trackId);
-      if (previous && Object.keys(track).every((key) =>
+      if (!duplicateIds.size && previous && Object.keys(track).every((key) =>
         key === 'lastSyncedAt' || track[key as keyof TrackProgress] === previous[key as keyof TrackProgress])) continue;
       mergedTracks.set(track.trackId, { ...track, lastSyncedAt: now });
       tracksChanged = true;
     }
     const tracks = [...mergedTracks.values()];
     const activityIds = new Set(activities.map((activity) => activity.id));
-    if (tracksChanged || syncOutcome.coursesUpdatedCount ||
-        incomingTracks.some((track) => previousSnapshots[track.trackId]?.completedTasks !== track.completedTasks)) {
+    if (tracksChanged || syncOutcome.coursesUpdatedCount) {
       await StorageService.saveVerifiedProgress(
         tracks, syncOutcome.updatedSnapshots,
-        [...syncOutcome.newActivities.filter((activity) => !activityIds.has(activity.id)), ...activities],
+        [
+          ...syncOutcome.newActivities.filter((activity) => !activityIds.has(activity.id)),
+          ...activities.filter((activity) => !activity.trackId || !duplicateIds.has(activity.trackId)),
+        ],
       );
     }
 
+    for (const id of duplicateIds) await StorageService.deleteCourse(id);
     // Ensure discovered courses exist in Course catalog dynamically
-    for (const track of incomingTracks) {
+    for (const track of verifiedTracks) {
       await StorageService.saveCourse({
         id: track.trackId,
         name: track.trackName,
