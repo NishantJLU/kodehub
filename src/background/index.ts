@@ -41,9 +41,33 @@ if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onInstalle
       }
 
       await updateBadge();
+
+      if (details.reason === 'install' || details.reason === 'update') {
+        const tabs = await chrome.tabs.query({ url: 'https://engineer.kodekloud.com/practice*' });
+        await Promise.allSettled(tabs.map(attachPracticeScanner));
+      }
     } catch (err) {
       console.error('[KodeHub] Initialization error:', err);
     }
+  });
+}
+
+async function attachPracticeScanner({ id, url, discarded }: chrome.tabs.Tab) {
+  if (id === undefined || discarded || !url ||
+      !/^https:\/\/engineer\.kodekloud\.com\/practice\/?(?:[?#]|$)/.test(url)) return;
+
+  const ready = await chrome.tabs.sendMessage(id, { type: 'PING' }).catch(() => null);
+  if (!ready?.ready) {
+    await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content.js'] });
+  }
+}
+
+if (typeof chrome !== 'undefined' && chrome.tabs?.onActivated) {
+  chrome.tabs.onActivated.addListener(({ tabId }) => {
+    // A tab may have been inactive or discarded when the extension reloaded.
+    void chrome.tabs.get(tabId).then(attachPracticeScanner).catch(() => {
+      // The tab can close or navigate before injection finishes.
+    });
   });
 }
 

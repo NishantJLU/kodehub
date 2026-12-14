@@ -560,25 +560,36 @@ export function readCompletedPractices(root: Document): CompletedPractice[] {
 const globalScope: any = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null);
 const currentUrl = typeof window !== 'undefined' && window.location ? window.location.href : '';
 
-if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === 'undefined') {
-  globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED = true;
+const runtime = typeof chrome !== 'undefined' ? chrome.runtime : undefined;
 
-  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+if (globalScope && runtime?.id && globalScope.__KODEHUB_CONTENT_SCRIPT_RUNTIME !== runtime) {
+  globalScope.__KODEHUB_CONTENT_SCRIPT_RUNTIME = runtime;
+
+  if (runtime.onMessage) {
+    // Chrome may throw before returning a promise if the extension was reloaded.
+    const sendMessage = async (message: object) => runtime.sendMessage(message);
     if (location.origin === 'https://engineer.kodekloud.com') {
       let lastSentPractices = '';
       let lastSentTracks = '';
       let timer: ReturnType<typeof setTimeout>;
       const scan = () => {
+        if (!runtime.id) {
+          stopScanning();
+          return;
+        }
         if (!/^\/practice\/?$/.test(location.pathname)) return;
         const practices = readCompletedPractices(document);
         const practiceSignature = JSON.stringify(practices);
         if (practices.length && practiceSignature !== lastSentPractices) {
           lastSentPractices = practiceSignature;
-          void chrome.runtime.sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices })
+          void sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices })
             .then((response) => {
               if (response?.status !== 'ok') throw new Error('Completed practice scan failed');
             })
-            .catch(() => { if (lastSentPractices === practiceSignature) lastSentPractices = ''; });
+            .catch((error) => {
+              handleScanFailure(error);
+              if (lastSentPractices === practiceSignature) lastSentPractices = '';
+            });
         }
 
         if (isPageLoading() || !/Progress:\s*\d+/i.test(document.body.innerText)) return;
@@ -586,11 +597,14 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
         const trackSignature = JSON.stringify(tracks.map(({ lastSyncedAt, ...track }) => track));
         if (!tracks.length || trackSignature === lastSentTracks) return;
         lastSentTracks = trackSignature;
-        void chrome.runtime.sendMessage({ type: 'SYNC_ACTIVE_PRACTICE', payload: { tracks, diagnostics } })
+        void sendMessage({ type: 'SYNC_ACTIVE_PRACTICE', payload: { tracks, diagnostics } })
           .then((response) => {
             if (response?.result?.status !== 'successful') throw new Error('Active practice scan failed');
           })
-          .catch(() => { if (lastSentTracks === trackSignature) lastSentTracks = ''; });
+          .catch((error) => {
+            handleScanFailure(error);
+            if (lastSentTracks === trackSignature) lastSentTracks = '';
+          });
       };
       const observer = new MutationObserver(() => {
         clearTimeout(timer);
@@ -600,16 +614,25 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
         childList: true, subtree: true, characterData: true,
         attributes: true, attributeFilter: ['class', 'hidden', 'style', 'aria-selected'],
       });
-      window.addEventListener('focus', () => {
+      const scanOnFocus = () => {
         // A previous scan may have saved entries without publishing them.
         lastSentPractices = '';
         lastSentTracks = '';
         scan();
-      });
+      };
+      const stopScanning = () => {
+        observer.disconnect();
+        clearTimeout(timer);
+        window.removeEventListener('focus', scanOnFocus);
+      };
+      const handleScanFailure = (error: unknown) => {
+        if (!runtime.id || /extension context invalidated/i.test(String(error))) stopScanning();
+      };
+      window.addEventListener('focus', scanOnFocus);
       scan();
     }
 
-    chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    runtime.onMessage.addListener((request, sender, sendResponse) => {
       if (request.type === 'PING') {
         sendResponse({
           status: 'ok',
@@ -624,7 +647,7 @@ if (globalScope && typeof globalScope.__KODEHUB_CONTENT_SCRIPT_INITIALIZED === '
         try {
           const completedPractices = /^\/practice\/?$/.test(location.pathname) ? readCompletedPractices(document) : [];
           if (completedPractices.length && !/Progress:\s*\d+/i.test(document.body.innerText)) {
-            void chrome.runtime.sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices: completedPractices })
+            void sendMessage({ type: 'SYNC_COMPLETED_PRACTICES', practices: completedPractices })
               .then((result) => sendResponse(result?.status === 'ok' ? {
                 status: 'completed_practices',
                 message: `Found ${completedPractices.length} completed practices.`,

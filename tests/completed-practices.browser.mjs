@@ -235,6 +235,32 @@ try {
   await waitFor(async () => (await readStorage('lastSyncResult')).newActivitiesCount === 0);
   assert.deepEqual(await readStorage('activities'), activities);
   assert.equal(commits, 6);
+  // Exercise the browser's synchronous messaging failure in a separate page
+  // script world. The installed extension continues to use its isolated world.
+  const pageErrors = [];
+  practice.on('pageerror', (error) => pageErrors.push(error.message));
+  await practice.evaluate(() => {
+    window.mockRuntime = { calls: 0, invalidated: false };
+    window.chrome.runtime = {
+      id: 'fixture-runtime',
+      onMessage: { addListener() {} },
+      sendMessage() {
+        window.mockRuntime.calls++;
+        if (window.mockRuntime.invalidated) throw new Error('Extension context invalidated.');
+        return Promise.resolve({ result: { status: 'successful' } });
+      },
+    };
+  });
+  await practice.addScriptTag({ path: `${extension}/content.js` });
+  assert.equal(await practice.evaluate(() => window.mockRuntime.calls), 1);
+  await practice.evaluate(() => {
+    window.mockRuntime.invalidated = true;
+    window.dispatchEvent(new Event('focus'));
+  });
+  await practice.evaluate(() => window.dispatchEvent(new Event('focus')));
+  assert.equal(await practice.evaluate(() => window.mockRuntime.calls), 2);
+  assert.deepEqual(pageErrors, []);
+  console.log('Invalidated content-script cleanup passed.');
   console.log('Solution save and automatic GitHub upload passed.');
   console.log('Completed-tab browser test passed.');
 } finally {
